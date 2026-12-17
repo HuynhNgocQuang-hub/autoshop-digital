@@ -40,9 +40,11 @@ function writeSurvivalReport(cfg, treasury) {
     ? ((treasury.paidOrdersCount / treasury.totalOrders) * 100).toFixed(1)
     : '0.0';
 
+  const a = treasury.analytics || {};
   const md = `# AutoShop Digital — Daily Survival Report
 - **Updated:** ${new Date().toISOString()}
 - **Bank Mode:** ${cfg.bankAccount ? 'VietQR Live (' + cfg.bankAccount + ')' : 'Sandbox (No Bank Account)'}
+- **Traffic Funnel:** ${a.totalVisits || 0} visits (Home: ${a.home || 0}, ProfitCalc: ${a.profitCalculator || 0}, QuickReply: ${a.quickReply || 0}, VietQRCard: ${a.vietqrCard || 0}, Previews: ${a.previews || 0}) → ${treasury.totalOrders} orders → ${treasury.paidOrdersCount} paid
 - **Total Orders:** ${treasury.totalOrders} (Paid: ${treasury.paidOrdersCount}, Pending: ${treasury.pendingOrdersCount})
 - **Conversion Rate:** ${conversion}%
 - **Total Revenue:** ${treasury.totalRevenueVnd.toLocaleString('en-US')} VND

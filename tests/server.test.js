@@ -194,6 +194,7 @@ test('AutoShop end-to-end survival flow', async (t) => {
   const tr3 = await (await fetch(`${baseUrl}/api/admin/treasury`, { headers: { 'x-admin-token': 'test-admin-token' } })).json();
   const saved = tr3.orders.find((o) => o.orderCode === xssOrder.orderCode);
   assert.ok(saved && !saved.customerEmail.includes('<') && !saved.customerEmail.includes('>'));
+  assert.ok(tr3.analytics && tr3.analytics.profitCalculator >= 1 && tr3.analytics.vietqrCard >= 1 && tr3.analytics.previews >= 1);
 
   // 12. AI Sales Prompts Pack preview & catalog count
   const promptsPreview = await fetch(`${baseUrl}/preview/ai-sales-prompts-pack`);

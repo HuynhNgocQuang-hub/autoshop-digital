@@ -266,14 +266,17 @@ function createApp(customConfig = {}) {
         const slug = decodeURIComponent(pathname.slice('/preview/'.length)).replace(/[^a-z0-9-]/gi, '');
         const customPreview = path.join(cfg.rootDir, 'products', slug, 'preview.html');
         if (fs.existsSync(customPreview)) {
+          store.recordVisit('previews');
           return sendFile(res, customPreview, 'text/html; charset=utf-8');
         }
         const htmlPreview = path.join(cfg.rootDir, 'products', slug, 'index.html');
         if (fs.existsSync(htmlPreview)) {
+          store.recordVisit('previews');
           return sendFile(res, htmlPreview, 'text/html; charset=utf-8');
         }
         const pyPreview = path.join(cfg.rootDir, 'products', slug, 'csv_to_invoices.py');
         if (fs.existsSync(pyPreview)) {
+          store.recordVisit('previews');
           return sendFile(res, pyPreview, 'text/plain; charset=utf-8');
         }
         return sendJson(res, 404, { error: 'Preview not available' });
@@ -288,6 +291,7 @@ function createApp(customConfig = {}) {
       }
 
       if (req.method === 'GET' && (pathname === '/' || pathname === '/index.html')) {
+        store.recordVisit('home');
         return sendFile(res, path.join(cfg.publicDir, 'index.html'), 'text/html; charset=utf-8');
       }
 
@@ -296,14 +300,17 @@ function createApp(customConfig = {}) {
       }
 
       if (req.method === 'GET' && (pathname === '/tools/profit-calculator' || pathname === '/tools/profit-calculator.html')) {
+        store.recordVisit('profitCalculator');
         return sendFile(res, path.join(cfg.publicDir, 'tools', 'profit-calculator.html'), 'text/html; charset=utf-8');
       }
 
       if (req.method === 'GET' && (pathname === '/tools/quick-reply' || pathname === '/tools/quick-reply.html')) {
+        store.recordVisit('quickReply');
         return sendFile(res, path.join(cfg.publicDir, 'tools', 'quick-reply.html'), 'text/html; charset=utf-8');
       }
 
       if (req.method === 'GET' && (pathname === '/tools/vietqr-card' || pathname === '/tools/vietqr-card.html')) {
+        store.recordVisit('vietqrCard');
         return sendFile(res, path.join(cfg.publicDir, 'tools', 'vietqr-card.html'), 'text/html; charset=utf-8');
       }
 

@@ -83,6 +83,11 @@
     </div>
 
     <div class="card">
+      <h2 style="margin-top:0;font-size:1.05rem">Phễu Truy Cập &amp; Chuyển Đổi (Visits → Orders → Paid)</h2>
+      <div id="funnelStats" style="font-size:0.88rem;color:#d1d5db;line-height:1.7">Đang tải...</div>
+    </div>
+
+    <div class="card">
       <h2 style="margin-top:0;font-size:1.05rem">Doanh thu theo sản phẩm</h2>
       <div id="breakdown" style="font-size:0.88rem;color:#d1d5db;line-height:1.7">Chưa có đơn thanh toán.</div>
     </div>
@@ -162,6 +167,11 @@
       }
       cachedOrders = data.orders || [];
       renderOrders();
+
+      const a = data.analytics || {};
+      document.getElementById('funnelStats').innerHTML = `
+        Tổng lượt xem: <strong>${a.totalVisits || 0}</strong> (Trang chủ: <strong>${a.home || 0}</strong> • Tính lãi: <strong>${a.profitCalculator || 0}</strong> • Tin chốt đơn: <strong>${a.quickReply || 0}</strong> • Thẻ VietQR: <strong>${a.vietqrCard || 0}</strong> • Demo: <strong>${a.previews || 0}</strong>) → Đơn tạo: <strong>${data.totalOrders}</strong> → Đã trả tiền: <strong style="color:#4ade80">${data.paidOrdersCount}</strong>
+      `;
 
       document.getElementById('breakdown').innerHTML = (data.productBreakdown && data.productBreakdown.length)
         ? data.productBreakdown.map(b => `• <strong>${escHtml(b.productName)}</strong>: ${b.soldCount} đơn — <strong style="color:#4ade80">${fmt(b.revenueVnd)}</strong>`).join('<br>')

@@ -98,6 +98,7 @@ function createStore(dataDir) {
         createdAt: new Date().toISOString(),
         orders: [],
         expenses: [],
+        analytics: { home: 0, profitCalculator: 0, quickReply: 0, vietqrCard: 0, previews: 0 },
         logs: [{ at: new Date().toISOString(), event: 'SYSTEM_BOOT', detail: 'Survival store initialized' }],
       };
       fs.writeFileSync(statePath, JSON.stringify(initial, null, 2), 'utf8');
@@ -243,6 +244,22 @@ function createStore(dataDir) {
     return expense;
   }
 
+  function recordVisit(key) {
+    const allowed = ['home', 'profitCalculator', 'quickReply', 'vietqrCard', 'previews'];
+    if (!allowed.includes(key)) return;
+    const state = readState();
+    state.analytics = {
+      home: 0,
+      profitCalculator: 0,
+      quickReply: 0,
+      vietqrCard: 0,
+      previews: 0,
+      ...(state.analytics || {}),
+    };
+    state.analytics[key] += 1;
+    writeState(state);
+  }
+
   function expireStaleOrders(maxAgeHours = 24) {
     const state = readState();
     const cutoff = Date.now() - maxAgeHours * 3600 * 1000;
@@ -281,6 +298,15 @@ function createStore(dataDir) {
       byProduct[o.productId].revenueVnd += Number(o.amountVnd || 0);
     }
     const productBreakdown = Object.values(byProduct).sort((a, b) => b.revenueVnd - a.revenueVnd);
+    const analytics = {
+      home: 0,
+      profitCalculator: 0,
+      quickReply: 0,
+      vietqrCard: 0,
+      previews: 0,
+      ...(state.analytics || {}),
+    };
+    const totalVisits = Object.values(analytics).reduce((s, n) => s + Number(n || 0), 0);
     return {
       totalOrders: state.orders.length,
       paidOrdersCount: paidOrders.length,
@@ -288,6 +314,7 @@ function createStore(dataDir) {
       totalRevenueVnd,
       totalExpensesVnd,
       netProfitVnd,
+      analytics: { ...analytics, totalVisits },
       productBreakdown,
       orders: state.orders.slice(0, 50),
       expenses: state.expenses.slice(0, 50),
@@ -305,6 +332,7 @@ function createStore(dataDir) {
     cancelOrder,
     findOrderByDownloadToken,
     addExpense,
+    recordVisit,
     expireStaleOrders,
     getTreasury,
   };
