@@ -57,6 +57,7 @@
       <div id="qrArea" class="qr-box" style="display:none">
         <img id="qrImg" alt="VietQR" />
         <div id="qrMeta" style="font-size:0.85rem;margin-top:6px;font-weight:600"></div>
+        <button id="copyTransferBtn" class="sec" onclick="copyTransferMsg()" style="margin-top:8px">📋 Copy Tin Nhắn Chuyển Khoản</button>
       </div>
     </div>
 
@@ -104,9 +105,18 @@
       saveOrders(orders);
 
       const url = `https://img.vietqr.io/image/${bank}-${encodeURIComponent(acc)}-compact2.png?amount=${amount}&addInfo=${encodeURIComponent(code)}${name ? '&accountName=' + encodeURIComponent(name) : ''}`;
+      window._lastTransferMsg = `Đơn ${code} (${item}): ${fmt(amount)}\nChuyển khoản: ${document.getElementById('bank').selectedOptions[0].text} - STK: ${acc}${name ? ' - ' + name : ''}\nNội dung CK: ${code}`;
       document.getElementById('qrImg').src = url;
       document.getElementById('qrMeta').textContent = `${code} • ${fmt(amount)}`;
       document.getElementById('qrArea').style.display = 'block';
+    }
+
+    function copyTransferMsg() {
+      if (!window._lastTransferMsg) return;
+      navigator.clipboard?.writeText(window._lastTransferMsg);
+      const btn = document.getElementById('copyTransferBtn');
+      btn.textContent = '✓ Đã copy tin nhắn!';
+      setTimeout(() => { btn.textContent = '📋 Copy Tin Nhắn Chuyển Khoản'; }, 1400);
     }
 
     function toggleStatus(idx) {
