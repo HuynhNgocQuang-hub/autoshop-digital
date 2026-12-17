@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoShop Digital — Công cụ &amp; Sản phẩm số tự động</title>
+  <meta name="description" content="Bộ công cụ số giúp shop online bán hàng hiệu quả: VietQR POS, Script xuất hóa đơn Python, Link-in-Bio BioShop. Mua 1 lần dùng trọn đời, giao file tự động 24/7." />
+  <meta property="og:title" content="AutoShop Digital — Công cụ &amp; Sản phẩm số tự động" />
+  <meta property="og:description" content="Thanh toán một lần, nhận file nguồn .zip &amp; license key tự động 24/7. Có Demo sống và máy tính lãi sàn miễn phí." />
+  <meta property="og:type" content="website" />
+  <style>
+    :root { --bg:#090d16; --card:#111827; --border:#1f2937; --text:#f9fafb; --muted:#9ca3af; --accent:#22c55e; --accent2:#38bdf8; }
+    * { box-sizing:border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin:0; background:radial-gradient(circle at top,#111827 0%,var(--bg) 60%); color:var(--text); min-height:100vh; }
+    header { max-width:1060px; margin:0 auto; padding:24px 20px 10px; display:flex; justify-content:space-between; align-items:center; }
+    .brand { font-weight:800; font-size:1.2rem; letter-spacing:-0.02em; }
+    .pill { font-size:0.78rem; padding:5px 11px; border-radius:99px; background:#052e16; color:#86efac; border:1px solid #166534; }
+    .hero { max-width:1060px; margin:0 auto; padding:32px 20px 24px; }
+    .hero h1 { font-size:clamp(1.8rem,4vw,2.7rem); margin:0 0 10px; line-height:1.15; }
+    .hero p { color:var(--muted); max-width:650px; margin:0; font-size:1.02rem; }
+    .grid { max-width:1060px; margin:0 auto; padding:16px 20px 60px; display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:18px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:22px; display:flex; flex-direction:column; justify-content:space-between; }
+    .card h2 { margin:0 0 8px; font-size:1.2rem; }
+    .tagline { color:var(--muted); font-size:0.92rem; margin:0 0 14px; line-height:1.45; }
+    ul { margin:0 0 18px; padding-left:18px; color:#d1d5db; font-size:0.88rem; }
+    li { margin-bottom:6px; }
+    .price-row { display:flex; justify-content:space-between; align-items:center; margin-top:auto; padding-top:12px; border-top:1px solid var(--border); }
+    .price { font-size:1.3rem; font-weight:800; color:var(--accent); }
+    button { background:var(--accent); color:#052e16; border:none; border-radius:10px; padding:10px 16px; font-weight:700; cursor:pointer; }
+    button:hover { filter:brightness(1.08); }
+    .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,0.75); display:none; align-items:center; justify-content:center; padding:16px; }
+    .modal { background:var(--card); border:1px solid var(--border); border-radius:16px; max-width:440px; width:100%; padding:22px; }
+    .qr-wrap { background:#fff; padding:12px; border-radius:12px; text-align:center; margin:14px 0; color:#0f172a; }
+    .qr-wrap img { max-width:220px; width:100%; }
+    .box { background:#0b1220; border:1px solid var(--border); border-radius:10px; padding:12px; font-size:0.88rem; margin:12px 0; }
+    a.dl-btn { display:block; text-align:center; background:var(--accent2); color:#082f49; text-decoration:none; font-weight:800; padding:12px; border-radius:10px; margin-top:12px; }
+    .muted-link { color:var(--muted); font-size:0.85rem; text-decoration:none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">⚡ AutoShop Digital</div>
+    <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+      <a href="/tools/profit-calculator" class="muted-link" style="color:#38bdf8;font-weight:600">Tính lãi sàn</a>
+      <a href="/tools/quick-reply" class="muted-link" style="color:#38bdf8;font-weight:600">Tạo tin chốt đơn</a>
+      <span id="modeBadge" class="pill">Đang kiểm tra...</span>
+      <a href="/admin" class="muted-link">Treasury / Admin</a>
+    </div>
+  </header>
+
+  <section class="hero">
+    <h1>Bộ công cụ số giúp shop nhỏ bán hàng & tự động hóa ngay lập tức.</h1>
+    <p>Thanh toán một lần, nhận file nguồn &amp; license key tự động 24/7. Không phí thuê bao hàng tháng.</p>
+    <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;max-width:760px">
+      <input id="buyerEmail" type="email" placeholder="Email nhận License &amp; bản cập nhật (tùy chọn)" style="flex:1.2;min-width:240px;padding:10px 14px;border-radius:10px;border:1px solid var(--border);background:#111827;color:var(--text);font-size:0.9rem" />
+      <div style="display:flex;gap:6px;flex:1;min-width:240px">
+        <input id="promoInput" placeholder="Mã giảm giá (VD: LAUNCH20)" onkeydown="if(event.key==='Enter')applyPromo()" style="flex:1;padding:10px 14px;border-radius:10px;border:1px solid var(--border);background:#111827;color:var(--text);font-size:0.9rem;text-transform:uppercase" />
+        <button onclick="applyPromo()" style="background:#1f2937;color:#f9fafb;border:1px solid var(--border)">Áp dụng</button>
+      </div>
+    </div>
+    <div style="margin-top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <button onclick="quickApplyPromo('LAUNCH20')" style="background:#052e16;color:#86efac;border:1px solid #166534;padding:4px 10px;font-size:0.78rem;border-radius:99px">🔥 Bấm để giảm 20%: LAUNCH20</button>
+      <div id="promoMsg" style="font-size:0.84rem;color:#86efac"></div>
+    </div>
+  </section>
+
+  <section style="max-width:1060px;margin:0 auto;padding:0 20px 8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+    <div style="background:#11182788;border:1px solid var(--border);border-radius:12px;padding:12px 14px;font-size:0.86rem">
+      <strong style="color:#4ade80">1. Chọn công cụ hoặc Combo</strong><br><span style="color:var(--muted)">Xem Demo trực tiếp trước khi quyết định</span>
+    </div>
+    <div style="background:#11182788;border:1px solid var(--border);border-radius:12px;padding:12px 14px;font-size:0.86rem">
+      <strong style="color:#38bdf8">2. Quét mã MoMo / VietQR</strong><br><span style="color:var(--muted)">Điền sẵn số tiền &amp; mã đơn chính xác</span>
+    </div>
+    <div style="background:#11182788;border:1px solid var(--border);border-radius:12px;padding:12px 14px;font-size:0.86rem">
+      <strong style="color:#fbbf24">3. Tải file .zip &amp; Key ngay</strong><br><span style="color:var(--muted)">Tra cứu &amp; tải lại bất kỳ lúc nào</span>
+    </div>
+  </section>
+
+  <main class="grid" id="catalog"></main>
+
+  <section style="max-width:1060px;margin:0 auto;padding:0 20px 24px">
+    <div class="card" style="border-color:#0369a1;background:linear-gradient(135deg,#0f172a,#0c4a6e33)">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px">
+        <div>
+          <h2 style="margin:0 0 6px;font-size:1.15rem">🎁 Công cụ miễn phí 100% cho Chủ Shop Online</h2>
+          <p style="margin:0;color:var(--muted);font-size:0.9rem">Dùng ngay không cần đăng nhập — tính giá hòa vốn sàn TMĐT và tạo tin nhắn chốt đơn trong 3 giây.</p>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <a href="/tools/profit-calculator" style="background:#0284c7;color:#fff;padding:10px 14px;border-radius:10px;text-decoration:none;font-weight:700;font-size:0.88rem">📊 Máy tính lãi sàn</a>
+          <a href="/tools/quick-reply" style="background:#1e293b;color:#f8fafc;border:1px solid #334155;padding:10px 14px;border-radius:10px;text-decoration:none;font-weight:700;font-size:0.88rem">💬 Tạo tin chốt đơn</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section style="max-width:1060px;margin:0 auto;padding:0 20px 36px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px">
+    <div class="card">
+      <h2 style="margin-top:0">Tra cứu đơn hàng &amp; Tải lại</h2>
+      <p class="tagline">Lỡ đóng trang thanh toán? Nhập mã đơn (VD: <code>AS...</code>) để kiểm tra trạng thái hoặc tải lại file <code>.zip</code>.</p>
+      <div style="display:flex;gap:8px;margin-bottom:10px">
+        <input id="lookupCode" placeholder="Nhập mã đơn AS..." onkeydown="if(event.key==='Enter')lookupOrder()" style="flex:1;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:#0b1220;color:var(--text)" />
+        <button onclick="lookupOrder()">Tra cứu</button>
+      </div>
+      <div id="lookupResult" style="font-size:0.88rem;color:var(--muted)"></div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin-top:0">Câu hỏi thường gặp</h2>
+      <div style="font-size:0.88rem;color:#d1d5db;line-height:1.55">
+        <p style="margin:0 0 8px"><strong>• Thanh toán xong bao lâu nhận file?</strong><br><span style="color:var(--muted)">Ngay lập tức (2–5 giây) sau khi hệ thống nhận webhook chuyển khoản VietQR.</span></p>
+        <p style="margin:0 0 8px"><strong>• Có tốn phí duy trì hàng tháng không?</strong><br><span style="color:var(--muted)">Không. Trả 1 lần duy nhất, nhận toàn bộ mã nguồn để tự dùng vĩnh viễn.</span></p>
+        <p style="margin:0"><strong>• Dùng thử trước khi mua được không?</strong><br><span style="color:var(--muted)">Được — bấm nút <em>Demo</em> trên từng sản phẩm hoặc dùng công cụ <em>Tính lãi sàn miễn phí</em>.</span></p>
+      </div>
+    </div>
+  </section>
+
+  <div class="modal-bg" id="modalBg">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h3 style="margin:0" id="mTitle">Thanh toán đơn hàng</h3>
+        <button style="background:#374151;color:#fff;padding:6px 10px" onclick="closeModal()">✕</button>
+      </div>
+      <div id="mBody"></div>
+    </div>
+  </div>
+
+  <script>
+    let pollTimer = null;
+    let activePromo = null;
+    let catalogProducts = [];
+    const fmt = (n) => Number(n || 0).toLocaleString('vi-VN') + ' đ';
+    const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    async function loadProducts() {
+      const res = await fetch('/api/products');
+      const data = await res.json();
+      const badge = document.getElementById('modeBadge');
+      badge.textContent = data.bankConfigured ? 'VietQR Live 24/7' : 'Sandbox (Chưa gắn STK)';
+      catalogProducts = data.products;
+      renderCatalog();
+    }
+
+    function renderCatalog() {
+      document.getElementById('catalog').innerHTML = catalogProducts.map(p => {
+        const finalPrice = activePromo ? Math.max(1000, Math.round(p.priceVnd * (100 - activePromo.discountPct) / 100)) : p.priceVnd;
+        const strikePrice = activePromo ? p.priceVnd : p.compareAtVnd;
+        return `
+        <div id="card-${p.slug}" class="card" style="${p.badge ? 'border-color:#22c55e;box-shadow:0 0 0 1px rgba(34,197,94,0.2)' : ''}">
+          <div>
+            ${p.badge ? `<div style="display:inline-block;font-size:0.72rem;font-weight:800;color:#052e16;background:#22c55e;padding:3px 9px;border-radius:99px;margin-bottom:10px">${p.badge}</div>` : ''}
+            <h2>${p.name}</h2>
+            <p class="tagline">${p.tagline}</p>
+            <ul>${p.features.map(f => `<li>${f}</li>`).join('')}</ul>
+            ${p.deliverables ? `<div style="font-size:0.78rem;color:var(--muted);margin:-6px 0 14px;background:#0b1220;padding:7px 10px;border-radius:8px;border:1px solid var(--border)">📦 Gồm: <code style="color:#93c5fd">${p.deliverables.map(escHtml).join(', ')}</code></div>` : ''}
+          </div>
+          <div class="price-row">
+            <div>
+              ${strikePrice ? `<div style="font-size:0.8rem;color:var(--muted);text-decoration:line-through">${fmt(strikePrice)}</div>` : ''}
+              <div class="price">${fmt(finalPrice)}</div>
+            </div>
+            <div style="display:flex;gap:8px">
+              ${p.slug !== 'autoshop-combo-all' ? `<a href="/preview/${p.slug}" target="_blank" style="padding:10px 12px;border-radius:10px;border:1px solid var(--border);color:var(--text);text-decoration:none;font-size:0.85rem">Demo</a>` : ''}
+              <button onclick="buy('${p.id}')">Mua ngay</button>
+            </div>
+          </div>
+        </div>
+      `;
+      }).join('');
+    }
+
+    async function applyPromo() {
+      const code = document.getElementById('promoInput').value.trim().toUpperCase();
+      const msg = document.getElementById('promoMsg');
+      if (!code) { activePromo = null; msg.textContent = ''; renderCatalog(); return; }
+      const res = await fetch('/api/promo/' + encodeURIComponent(code));
+      const data = await res.json();
+      if (data.valid) {
+        activePromo = data;
+        msg.style.color = '#86efac';
+        msg.textContent = `✓ Đã áp dụng mã ${data.code} — giảm ${data.discountPct}% toàn bộ sản phẩm!`;
+      } else {
+        activePromo = null;
+        msg.style.color = '#f87171';
+        msg.textContent = 'Mã giảm giá không hợp lệ.';
+      }
+      renderCatalog();
+    }
+
+    async function buy(productId) {
+      const customerEmail = (document.getElementById('buyerEmail')?.value || '').trim();
+      const promoCode = activePromo ? activePromo.code : '';
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ productId, customerEmail, promoCode })
+      });
+      const order = await res.json();
+      if (order.orderCode) localStorage.setItem('autoshop_last_order', order.orderCode);
+      document.getElementById('mTitle').textContent = `Đơn ${order.orderCode}`;
+      const body = document.getElementById('mBody');
+
+      if (order.vietqrUrl) {
+        const b = order.bankInfo || {};
+        body.innerHTML = `
+          <div class="box">
+            Sản phẩm: <strong>${escHtml(order.productName)}</strong><br>
+            Kênh nhận: <strong>${escHtml(b.bankLabel || 'Ngân hàng / VietQR')}</strong><br>
+            Số TK / MoMo: <strong>${escHtml(b.bankAccount || '')}</strong>
+            <button onclick="copyText('${escHtml(b.bankAccount || '')}', this)" style="padding:2px 8px;font-size:0.74rem;margin-left:6px;background:#1f2937;color:#f9fafb;border:1px solid #374151">Copy</button><br>
+            Số tiền: <strong style="color:#4ade80">${fmt(order.amountVnd)}</strong>
+            <button onclick="copyText('${order.amountVnd}', this)" style="padding:2px 8px;font-size:0.74rem;margin-left:6px;background:#1f2937;color:#f9fafb;border:1px solid #374151">Copy</button><br>
+            Nội dung CK: <strong>${escHtml(order.orderCode)}</strong>
+            <button onclick="copyText('${escHtml(order.orderCode)}', this)" style="padding:2px 8px;font-size:0.74rem;margin-left:6px;background:#1f2937;color:#f9fafb;border:1px solid #374151">Copy</button>
+          </div>
+          <div class="qr-wrap">
+            <img src="${order.vietqrUrl}" alt="VietQR" />
+            <div style="font-size:0.82rem;margin-top:6px">Mở app MoMo hoặc Ngân hàng quét mã VietQR để chuyển khoản</div>
+            <a href="${order.vietqrUrl}" target="_blank" rel="noopener" download="vietqr-${escHtml(order.orderCode)}.png" style="display:inline-block;margin-top:8px;font-size:0.78rem;color:#0284c7;font-weight:700;text-decoration:none">⬇ Mở / Lưu ảnh QR trên điện thoại</a>
+          </div>
+          <div id="payStatus" style="text-align:center;color:#9ca3af;font-size:0.88rem">
+            Đang chờ xác nhận thanh toán...
+            <div style="margin-top:8px">
+              <button onclick="copyText('Mình đã chuyển ${order.amountVnd}đ cho đơn ${escHtml(order.orderCode)} (${escHtml(order.productName)}), shop xác nhận giúp mình nhé!', this)" style="padding:6px 10px;font-size:0.78rem;background:#1f2937;color:#e5e7eb;border:1px solid #374151">Copy tin báo đã chuyển khoản</button>
+            </div>
+          </div>
+        `;
+      } else {
+        body.innerHTML = `
+          <div class="box">Sản phẩm: <strong>${escHtml(order.productName)}</strong><br>Số tiền: <strong>${fmt(order.amountVnd)}</strong><br>Mã đơn: <strong>${escHtml(order.orderCode)}</strong></div>
+          <div class="box" style="border-color:#854d0e;color:#fde68a">Hệ thống đang ở chế độ Sandbox (chưa cấu hình STK ngân hàng trong <code>.env</code>). Bạn có thể vào <a href="/admin" style="color:#38bdf8">/admin</a> để xác nhận đơn thử nghiệm.</div>
+          <div id="payStatus" style="text-align:center;color:#9ca3af;font-size:0.88rem">Đang chờ xác nhận đơn...</div>
+        `;
+      }
+
+      document.getElementById('modalBg').style.display = 'flex';
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(() => checkOrder(order.orderCode), 2500);
+    }
+
+    async function checkOrder(orderCode) {
+      const res = await fetch('/api/orders/' + encodeURIComponent(orderCode));
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.status === 'PAID') {
+        clearInterval(pollTimer);
+        document.getElementById('payStatus').innerHTML = `
+          <div style="color:#4ade80;font-weight:700;margin-bottom:8px">✓ Thanh toán thành công!</div>
+          <div class="box">License Key: <strong>${escHtml(data.licenseKey)}</strong></div>
+          <a class="dl-btn" href="${escHtml(data.downloadUrl)}">⬇ Tải xuống gói sản phẩm (.zip)</a>
+        `;
+      }
+    }
+
+    function copyText(text, btn) {
+      navigator.clipboard?.writeText(text);
+      const old = btn.textContent;
+      btn.textContent = 'Đã copy';
+      setTimeout(() => { btn.textContent = old; }, 1200);
+    }
+
+    function quickApplyPromo(code) {
+      document.getElementById('promoInput').value = code;
+      applyPromo();
+    }
+
+    function closeModal() {
+      if (pollTimer) clearInterval(pollTimer);
+      document.getElementById('modalBg').style.display = 'none';
+    }
+
+    async function lookupOrder() {
+      const code = document.getElementById('lookupCode').value.trim().toUpperCase();
+      const out = document.getElementById('lookupResult');
+      if (!code) { out.textContent = 'Vui lòng nhập mã đơn.'; return; }
+      const res = await fetch('/api/orders/' + encodeURIComponent(code));
+      if (!res.ok) { out.innerHTML = '<span style="color:#f87171">Không tìm thấy mã đơn này.</span>'; return; }
+      const data = await res.json();
+      if (data.status === 'PAID') {
+        out.innerHTML = `
+          <div class="box">
+            <strong>${escHtml(data.productName)}</strong> (${fmt(data.amountVnd)})<br>
+            License: <strong>${escHtml(data.licenseKey)}</strong>
+          </div>
+          <a class="dl-btn" href="${data.downloadUrl}">⬇ Tải xuống (.zip)</a>
+        `;
+      } else {
+        out.innerHTML = `<div class="box">Đơn <strong>${escHtml(data.orderCode)}</strong> đang ở trạng thái <strong>${escHtml(data.status)}</strong>.</div>`;
+      }
+    }
+
+    const lastCode = localStorage.getItem('autoshop_last_order');
+    if (lastCode) document.getElementById('lookupCode').value = lastCode;
+
+    (async function init() {
+      await loadProducts();
+      const params = new URLSearchParams(location.search);
+      const urlPromo = params.get('promo');
+      if (urlPromo) {
+        document.getElementById('promoInput').value = urlPromo.trim().toUpperCase();
+        await applyPromo();
+      }
+      const urlProduct = params.get('product');
+      if (urlProduct) {
+        const card = document.getElementById('card-' + urlProduct.trim());
+        if (card) {
+          card.style.boxShadow = '0 0 0 2px #38bdf8';
+          card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
+    })();
+  </script>
+</body>
+</html>

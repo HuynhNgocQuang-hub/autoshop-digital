@@ -1,0 +1,17 @@
+{
+  "name": "autoshop-survival",
+  "version": "1.0.0",
+  "description": "Autonomous Digital Products Storefront & Survival Treasury Engine",
+  "main": "src/server.js",
+  "scripts": {
+    "build": "python scripts/build_bundles.py",
+    "start": "node src/server.js",
+    "supervisor": "node scripts/supervisor.js",
+    "maintenance": "node scripts/maintenance.js",
+    "test": "node --test tests/server.test.js tests/payment_parser.test.js tests/assets_integrity.test.js",
+    "watchdog": "node scripts/watchdog.js"
+  },
+  "keywords": ["digital-shop", "vietqr", "automation", "micro-saas"],
+  "license": "MIT",
+  "type": "commonjs"
+}

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VietQR POS & Sổ Đơn Hàng Mini</title>
+  <style>
+    :root { --bg:#0f172a; --card:#1e293b; --text:#f8fafc; --muted:#94a3b8; --accent:#22c55e; --border:#334155; }
+    * { box-sizing:border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--text); padding:20px; }
+    .wrap { max-width:980px; margin:0 auto; display:grid; grid-template-columns:1.1fr 0.9fr; gap:20px; }
+    @media (max-width:768px){ .wrap { grid-template-columns:1fr; } }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:18px; }
+    h1,h2 { margin:0 0 12px; font-size:1.15rem; }
+    label { display:block; font-size:0.85rem; color:var(--muted); margin:10px 0 4px; }
+    input, select { width:100%; padding:10px 12px; border-radius:8px; border:1px solid var(--border); background:#0b1220; color:var(--text); }
+    button { margin-top:14px; width:100%; padding:11px; border:none; border-radius:8px; background:var(--accent); color:#052e16; font-weight:700; cursor:pointer; }
+    button.sec { background:#334155; color:var(--text); margin-top:8px; }
+    .qr-box { text-align:center; padding:14px; background:#fff; border-radius:12px; margin-top:12px; color:#0f172a; }
+    .qr-box img { max-width:240px; width:100%; height:auto; }
+    .stats { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
+    .stat { background:#0b1220; padding:12px; border-radius:10px; border:1px solid var(--border); }
+    .stat small { color:var(--muted); display:block; }
+    .stat strong { font-size:1.2rem; color:var(--accent); }
+    table { width:100%; border-collapse:collapse; font-size:0.85rem; margin-top:10px; }
+    th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--border); }
+    .badge { padding:2px 8px; border-radius:99px; font-size:0.75rem; background:#14532d; color:#86efac; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>VietQR POS & Sổ Đơn Mini</h1>
+      <label>Ngân hàng (BIN / Mã)</label>
+      <select id="bank">
+        <option value="971025">Ví MoMo (971025)</option>
+        <option value="970422">MB Bank (970422)</option>
+        <option value="970436">Vietcombank (970436)</option>
+        <option value="970415">VietinBank (970415)</option>
+        <option value="970418">BIDV (970418)</option>
+        <option value="970407">Techcombank (970407)</option>
+        <option value="970423">TPBank (970423)</option>
+        <option value="970432">VPBank (970432)</option>
+      </select>
+      <label>Số tài khoản</label>
+      <input id="acc" placeholder="VD: 0123456789" />
+      <label>Tên chủ tài khoản (tùy chọn)</label>
+      <input id="name" placeholder="NGUYEN VAN A" />
+      <label>Tên khách / Sản phẩm</label>
+      <input id="item" placeholder="VD: Áo thun đen - Khách Lan" />
+      <label>Số tiền (VND)</label>
+      <input id="amount" type="number" min="1000" step="1000" value="150000" />
+      <label>Lợi nhuận ước tính (VND)</label>
+      <input id="profit" type="number" min="0" step="1000" value="50000" />
+      <button onclick="createOrder()">Tạo Mã VietQR & Lưu Đơn</button>
+      <button class="sec" onclick="exportCSV()">Xuất Sổ Đơn CSV</button>
+      <div id="qrArea" class="qr-box" style="display:none">
+        <img id="qrImg" alt="VietQR" />
+        <div id="qrMeta" style="font-size:0.85rem;margin-top:6px;font-weight:600"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Thống Kê Trong Máy (LocalStorage)</h2>
+      <div class="stats">
+        <div class="stat"><small>Tổng doanh thu</small><strong id="totalRev">0 đ</strong></div>
+        <div class="stat"><small>Tổng lợi nhuận</small><strong id="totalProfit">0 đ</strong></div>
+      </div>
+      <table>
+        <thead><tr><th>Mã</th><th>Đơn hàng</th><th>Tiền</th><th>Trạng thái</th><th></th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const KEY = 'vietqr_pos_orders_v1';
+    const CFG_KEY = 'vietqr_pos_cfg_v1';
+    const fmt = (n) => Number(n || 0).toLocaleString('vi-VN') + ' đ';
+
+    function loadCfg() {
+      const cfg = JSON.parse(localStorage.getItem(CFG_KEY) || '{}');
+      if (cfg.bank) document.getElementById('bank').value = cfg.bank;
+      if (cfg.acc) document.getElementById('acc').value = cfg.acc;
+      if (cfg.name) document.getElementById('name').value = cfg.name;
+    }
+
+    function getOrders() { return JSON.parse(localStorage.getItem(KEY) || '[]'); }
+    function saveOrders(list) { localStorage.setItem(KEY, JSON.stringify(list)); render(); }
+
+    function createOrder() {
+      const bank = document.getElementById('bank').value;
+      const acc = document.getElementById('acc').value.trim();
+      const name = document.getElementById('name').value.trim();
+      const item = document.getElementById('item').value.trim() || 'Đơn bán lẻ';
+      const amount = Number(document.getElementById('amount').value || 0);
+      const profit = Number(document.getElementById('profit').value || 0);
+      if (!acc || amount <= 0) return alert('Nhập số tài khoản và số tiền hợp lệ.');
+
+      localStorage.setItem(CFG_KEY, JSON.stringify({ bank, acc, name }));
+      const code = 'DH' + Date.now().toString().slice(-6);
+      const orders = getOrders();
+      orders.unshift({ code, item, amount, profit, status: 'PENDING', at: new Date().toISOString() });
+      saveOrders(orders);
+
+      const url = `https://img.vietqr.io/image/${bank}-${encodeURIComponent(acc)}-compact2.png?amount=${amount}&addInfo=${encodeURIComponent(code)}${name ? '&accountName=' + encodeURIComponent(name) : ''}`;
+      document.getElementById('qrImg').src = url;
+      document.getElementById('qrMeta').textContent = `${code} • ${fmt(amount)}`;
+      document.getElementById('qrArea').style.display = 'block';
+    }
+
+    function toggleStatus(idx) {
+      const orders = getOrders();
+      if (!orders[idx]) return;
+      orders[idx].status = orders[idx].status === 'PAID' ? 'PENDING' : 'PAID';
+      saveOrders(orders);
+    }
+
+    function removeOrder(idx) {
+      const orders = getOrders();
+      orders.splice(idx, 1);
+      saveOrders(orders);
+    }
+
+    function render() {
+      const orders = getOrders();
+      const paid = orders.filter(o => o.status === 'PAID');
+      const rev = paid.reduce((s, o) => s + o.amount, 0);
+      const prof = paid.reduce((s, o) => s + o.profit, 0);
+      document.getElementById('totalRev').textContent = fmt(rev);
+      document.getElementById('totalProfit').textContent = fmt(prof);
+      document.getElementById('tbody').innerHTML = orders.slice(0, 20).map((o, idx) =>
+        `<tr><td>${o.code}</td><td>${o.item}</td><td>${fmt(o.amount)}</td><td><button onclick="toggleStatus(${idx})" style="margin:0;padding:3px 9px;width:auto;font-size:0.74rem;border-radius:99px;background:${o.status==='PAID'?'#14532d':'#422006'};color:${o.status==='PAID'?'#86efac':'#fde68a'}">${o.status}</button></td><td><button onclick="removeOrder(${idx})" style="margin:0;padding:3px 7px;width:auto;font-size:0.72rem;background:#334155;color:#cbd5e1">✕</button></td></tr>`
+      ).join('');
+    }
+
+    function exportCSV() {
+      const orders = getOrders();
+      const rows = [['Code', 'Customer', 'Item', 'Amount', 'Profit', 'Status', 'CreatedAt'], ...orders.map(o => [o.code, 'Khách lẻ', o.item, o.amount, o.profit, o.status, o.at])];
+      const csv = rows.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = 'so-don-hang.csv';
+      a.click();
+    }
+
+    loadCfg();
+    render();
+  </script>
+</body>
+</html>

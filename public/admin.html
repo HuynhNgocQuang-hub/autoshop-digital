@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoShop — Survival Treasury & Admin</title>
+  <style>
+    :root { --bg:#090d16; --card:#111827; --border:#1f2937; --text:#f9fafb; --muted:#9ca3af; --accent:#22c55e; }
+    * { box-sizing:border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--text); padding:24px; }
+    .wrap { max-width:1040px; margin:0 auto; }
+    .top { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; gap:12px; flex-wrap:wrap; }
+    .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; margin-bottom:20px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:16px; margin-bottom:16px; }
+    .stat small { color:var(--muted); display:block; margin-bottom:4px; }
+    .stat strong { font-size:1.35rem; color:var(--accent); }
+    input { padding:9px 12px; border-radius:8px; border:1px solid var(--border); background:#0b1220; color:var(--text); }
+    button { padding:9px 14px; border:none; border-radius:8px; background:var(--accent); color:#052e16; font-weight:700; cursor:pointer; }
+    table { width:100%; border-collapse:collapse; font-size:0.88rem; }
+    th, td { text-align:left; padding:10px 8px; border-bottom:1px solid var(--border); }
+    .badge { padding:2px 8px; border-radius:99px; font-size:0.75rem; background:#1f2937; }
+    .paid { background:#14532d; color:#86efac; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1 style="margin:0;font-size:1.4rem">Survival Treasury &amp; Operations</h1>
+        <a href="/" style="color:#38bdf8;font-size:0.88rem;text-decoration:none">← Quay lại Storefront</a>
+      </div>
+      <div style="display:flex;gap:8px">
+        <input id="tokenInput" type="password" placeholder="Admin Token (mặc định: autoshop-admin-local)" style="width:270px" />
+        <button onclick="saveToken()">Kết nối</button>
+      </div>
+    </div>
+
+    <div id="pendingAlert" style="display:none;background:#422006;border:1px solid #854d0e;color:#fde68a;border-radius:12px;padding:12px 16px;margin-bottom:16px;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <span id="pendingAlertText"></span>
+      <button onclick="filterPending()" style="background:#f59e0b;color:#0f172a">Xem đơn PENDING</button>
+    </div>
+
+    <div class="stats">
+      <div class="card stat"><small>Doanh thu</small><strong id="rev">0 đ</strong></div>
+      <div class="card stat"><small>Chi phí vận hành</small><strong id="exp" style="color:#f87171">0 đ</strong></div>
+      <div class="card stat"><small>Lợi nhuận ròng</small><strong id="net">0 đ</strong></div>
+      <div class="card stat"><small>Đơn đã thanh toán (Chuyển đổi)</small><strong id="paidCount">0</strong></div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin-top:0;font-size:1.05rem">Trạng thái hệ thống &amp; Webhook nhận tiền tự động</h2>
+      <div id="sysHealth" style="font-size:0.88rem;color:#d1d5db;line-height:1.7">Đang tải...</div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin-top:0;font-size:1.05rem">Ghi nhận chi phí (Domain / Server / API)</h2>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <input id="expTitle" placeholder="VD: Gia hạn domain .vn" style="flex:1;min-width:200px" />
+        <input id="expAmount" type="number" placeholder="Số tiền (VND)" style="width:160px" />
+        <button onclick="addExpense()">+ Ghi chi phí</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px">
+        <h2 style="margin:0;font-size:1.05rem">Danh sách đơn hàng</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <select id="statusFilter" onchange="renderOrders()" style="padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:#0b1220;color:var(--text)">
+            <option value="ALL">Tất cả trạng thái</option>
+            <option value="PENDING">PENDING</option>
+            <option value="PAID">PAID</option>
+            <option value="CANCELLED">CANCELLED</option>
+            <option value="EXPIRED">EXPIRED</option>
+          </select>
+          <input id="searchOrder" placeholder="Tìm mã đơn / email..." oninput="renderOrders()" style="width:180px" />
+          <button onclick="exportOrdersCsv()" style="background:#1f2937;color:#f9fafb;border:1px solid var(--border)">⬇ Xuất CSV</button>
+        </div>
+      </div>
+      <table>
+        <thead><tr><th>Mã đơn</th><th>Sản phẩm</th><th>Khách / Email</th><th>Số tiền</th><th>Trạng thái</th><th>Lượt tải</th><th>Hành động</th></tr></thead>
+        <tbody id="ordersBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2 style="margin-top:0;font-size:1.05rem">Doanh thu theo sản phẩm</h2>
+      <div id="breakdown" style="font-size:0.88rem;color:#d1d5db;line-height:1.7">Chưa có đơn thanh toán.</div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin-top:0;font-size:1.05rem">Survival Event Logs</h2>
+      <div id="logs" style="font-family:monospace;font-size:0.82rem;color:#9ca3af;line-height:1.6"></div>
+    </div>
+  </div>
+
+  <script>
+    const fmt = (n) => Number(n || 0).toLocaleString('vi-VN') + ' đ';
+    const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    let token = sessionStorage.getItem('autoshop_admin_token') || 'autoshop-admin-local';
+    let cachedOrders = [];
+    document.getElementById('tokenInput').value = token;
+
+    function saveToken() {
+      token = document.getElementById('tokenInput').value.trim();
+      sessionStorage.setItem('autoshop_admin_token', token);
+      refresh();
+    }
+
+    function renderOrders() {
+      const st = document.getElementById('statusFilter').value;
+      const q = document.getElementById('searchOrder').value.trim().toLowerCase();
+      const filtered = cachedOrders.filter(o => {
+        if (st !== 'ALL' && o.status !== st) return false;
+        if (q && !o.orderCode.toLowerCase().includes(q) && !(o.customerEmail || '').toLowerCase().includes(q)) return false;
+        return true;
+      });
+      document.getElementById('ordersBody').innerHTML = filtered.length ? filtered.map(o => `
+        <tr>
+          <td>${escHtml(o.orderCode)}</td>
+          <td>${escHtml(o.productName)}</td>
+          <td>${o.customerEmail ? escHtml(o.customerEmail) : '<span style="color:#6b7280">—</span>'}</td>
+          <td>${fmt(o.amountVnd)}</td>
+          <td><span class="badge ${o.status === 'PAID' ? 'paid' : ''}">${escHtml(o.status)}</span></td>
+          <td>${o.downloadCount || 0}</td>
+          <td>${o.status === 'PENDING'
+            ? `<div style="display:flex;gap:6px"><button onclick="confirmOrder('${escHtml(o.orderCode)}')">Xác nhận</button><button onclick="cancelOrder('${escHtml(o.orderCode)}')" style="background:#7f1d1d;color:#fecaca">Hủy</button></div>`
+            : escHtml(o.licenseKey || '')}</td>
+        </tr>
+      `).join('') : '<tr><td colspan="7" style="color:#9ca3af">Không có đơn phù hợp.</td></tr>';
+    }
+
+    async function refresh() {
+      const [res, healthRes] = await Promise.all([
+        fetch('/api/admin/treasury', { headers: { 'x-admin-token': token } }),
+        fetch('/api/health')
+      ]);
+      if (healthRes.ok) {
+        const h = await healthRes.json();
+        const hookUrl = `${location.origin}/api/webhook/payment`;
+        document.getElementById('sysHealth').innerHTML = `
+          Trạng thái: <strong style="color:#4ade80">${escHtml(h.status)}</strong> • Uptime: <strong>${h.uptimeSec}s</strong> • Gói .zip sẵn sàng: <strong>${h.bundlesReady ? 'OK' : 'THIẾU'}</strong> • Thanh toán: <strong>${h.bankConfigured ? 'VietQR Live' : 'Sandbox'}</strong><br>
+          Webhook URL (SePay / PayOS / Casso): <code>${escHtml(hookUrl)}</code>
+          <button onclick="navigator.clipboard?.writeText('${escHtml(hookUrl)}')" style="padding:3px 9px;font-size:0.75rem;margin-left:6px;background:#1f2937;color:#f9fafb;border:1px solid var(--border)">Copy URL</button>
+        `;
+      }
+      if (!res.ok) {
+        document.getElementById('ordersBody').innerHTML = '<tr><td colspan="7">Sai Admin Token.</td></tr>';
+        return;
+      }
+      const data = await res.json();
+      document.getElementById('rev').textContent = fmt(data.totalRevenueVnd);
+      document.getElementById('exp').textContent = fmt(data.totalExpensesVnd);
+      document.getElementById('net').textContent = fmt(data.netProfitVnd);
+      const conv = data.totalOrders > 0 ? ((data.paidOrdersCount / data.totalOrders) * 100).toFixed(1) : '0.0';
+      document.getElementById('paidCount').textContent = `${data.paidOrdersCount} / ${data.totalOrders} (${conv}%)`;
+      const alertBox = document.getElementById('pendingAlert');
+      if (data.pendingOrdersCount > 0) {
+        alertBox.style.display = 'flex';
+        document.getElementById('pendingAlertText').textContent = `⏳ Có ${data.pendingOrdersCount} đơn đang chờ xác nhận chuyển khoản MoMo.`;
+      } else {
+        alertBox.style.display = 'none';
+      }
+      cachedOrders = data.orders || [];
+      renderOrders();
+
+      document.getElementById('breakdown').innerHTML = (data.productBreakdown && data.productBreakdown.length)
+        ? data.productBreakdown.map(b => `• <strong>${escHtml(b.productName)}</strong>: ${b.soldCount} đơn — <strong style="color:#4ade80">${fmt(b.revenueVnd)}</strong>`).join('<br>')
+        : 'Chưa có đơn thanh toán.';
+
+      document.getElementById('logs').innerHTML = data.logs.map(l =>
+        `[${escHtml(l.at)}] <strong>${escHtml(l.event)}</strong> — ${escHtml(l.detail)}`
+      ).join('<br>');
+    }
+
+    async function confirmOrder(code) {
+      await fetch(`/api/admin/orders/${encodeURIComponent(code)}/confirm`, {
+        method: 'POST',
+        headers: { 'x-admin-token': token }
+      });
+      refresh();
+    }
+
+    async function cancelOrder(code) {
+      await fetch(`/api/admin/orders/${encodeURIComponent(code)}/cancel`, {
+        method: 'POST',
+        headers: { 'x-admin-token': token }
+      });
+      refresh();
+    }
+
+    function exportOrdersCsv() {
+      window.open('/api/admin/orders.csv?token=' + encodeURIComponent(token), '_blank');
+    }
+
+    async function addExpense() {
+      const title = document.getElementById('expTitle').value.trim();
+      const amountVnd = Number(document.getElementById('expAmount').value || 0);
+      if (!title || amountVnd <= 0) return alert('Nhập tên và số tiền hợp lệ');
+      await fetch('/api/admin/expenses', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-admin-token': token },
+        body: JSON.stringify({ title, amountVnd })
+      });
+      document.getElementById('expTitle').value = '';
+      document.getElementById('expAmount').value = '';
+      refresh();
+    }
+
+    function filterPending() {
+      document.getElementById('statusFilter').value = 'PENDING';
+      renderOrders();
+    }
+
+    refresh();
+    setInterval(refresh, 15000);
+  </script>
+</body>
+</html>

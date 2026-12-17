@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tạo Tin Nhắn Chốt Đơn &amp; Nhắc Thanh Toán Nhanh — AutoShop Digital</title>
+  <meta name="description" content="Tạo nhanh mẫu tin nhắn xác nhận đơn hàng, gửi STK chuyển khoản, xác nhận COD và nhắc thanh toán chuyên nghiệp cho shop Facebook/Zalo/TikTok." />
+  <style>
+    :root { --bg:#090d16; --card:#111827; --border:#1f2937; --text:#f9fafb; --muted:#9ca3af; --accent:#22c55e; }
+    * { box-sizing:border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin:0; background:radial-gradient(circle at top,#111827 0%,var(--bg) 65%); color:var(--text); padding:24px 16px; min-height:100vh; }
+    .wrap { max-width:940px; margin:0 auto; }
+    .top { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:10px; }
+    .top a { color:#38bdf8; text-decoration:none; font-size:0.9rem; font-weight:600; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+    @media (max-width:780px){ .grid { grid-template-columns:1fr; } }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:20px; }
+    h1 { margin:0 0 6px; font-size:1.5rem; }
+    .sub { color:var(--muted); margin:0 0 20px; font-size:0.94rem; }
+    label { display:block; font-size:0.84rem; color:var(--muted); margin:10px 0 4px; }
+    input, select, textarea { width:100%; padding:10px 12px; border-radius:9px; border:1px solid var(--border); background:#0b1220; color:var(--text); font-size:0.93rem; }
+    textarea { min-height:220px; line-height:1.5; resize:vertical; }
+    button { margin-top:12px; width:100%; padding:11px; border:none; border-radius:9px; background:var(--accent); color:#052e16; font-weight:800; cursor:pointer; }
+    .cta { margin-top:16px; background:#0b1220; border:1px solid #166534; border-radius:12px; padding:14px; font-size:0.88rem; }
+    .cta a { color:#4ade80; font-weight:700; text-decoration:none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <a href="/">← Quay lại AutoShop Digital</a>
+      <a href="/tools/profit-calculator">Sang Máy Tính Lãi Sàn →</a>
+    </div>
+    <h1>Tạo Tin Nhắn Chốt Đơn &amp; Xác Nhận Thanh Toán</h1>
+    <p class="sub">Điền nhanh thông tin đơn để copy gửi khách qua Zalo / Messenger chỉ trong 3 giây.</p>
+
+    <div class="grid">
+      <div class="card">
+        <label>Mẫu kịch bản</label>
+        <select id="tpl" onchange="renderMsg()">
+          <option value="bank">Xác nhận đơn + Gửi STK chuyển khoản</option>
+          <option value="cod">Xác nhận đơn giao COD (thu hộ)</option>
+          <option value="remind">Nhắc chuyển khoản nhẹ nhàng</option>
+          <option value="shipped">Báo đã gửi hàng kèm mã vận đơn</option>
+        </select>
+
+        <label>Tên khách hàng</label>
+        <input id="cust" value="Chị Lan" oninput="renderMsg()" />
+
+        <label>Sản phẩm &amp; số lượng</label>
+        <input id="item" value="Combo 2 áo thun basic (size M)" oninput="renderMsg()" />
+
+        <label>Tổng tiền (đ)</label>
+        <input id="amount" type="number" value="299000" step="1000" oninput="renderMsg()" />
+
+        <label>Thông tin nhận tiền / Mã vận đơn</label>
+        <input id="bank" value="MB Bank 0123456789 - NGUYEN VAN A" oninput="renderMsg()" />
+      </div>
+
+      <div class="card">
+        <label style="margin-top:0">Nội dung tin nhắn (có thể chỉnh thêm trước khi copy)</label>
+        <textarea id="out"></textarea>
+        <button id="copyBtn" onclick="copyMsg()">Copy Tin Nhắn Ngay</button>
+        <div class="cta">
+          💡 Muốn gửi kèm <strong>mã VietQR tự động điền sẵn số tiền</strong> + lưu sổ đơn?
+          <br><a href="/?promo=LAUNCH20">Nhận ưu đãi -20% bộ VietQR POS &amp; Automation Pack →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const BANK_KEY = 'autoshop_qr_bank_v1';
+    const savedBank = localStorage.getItem(BANK_KEY);
+    if (savedBank) document.getElementById('bank').value = savedBank;
+
+    const fmt = (n) => Number(n || 0).toLocaleString('vi-VN') + 'đ';
+
+    function renderMsg() {
+      const tpl = document.getElementById('tpl').value;
+      const cust = document.getElementById('cust').value.trim() || 'Anh/Chị';
+      const item = document.getElementById('item').value.trim() || 'Sản phẩm';
+      const amount = fmt(document.getElementById('amount').value);
+      const bank = document.getElementById('bank').value.trim();
+      if (bank) localStorage.setItem(BANK_KEY, bank);
+
+      let msg = '';
+      if (tpl === 'bank') {
+        msg = `Dạ em chào ${cust}, em xác nhận đơn hàng của mình ạ:\n• Sản phẩm: ${item}\n• Tổng thanh toán: ${amount}\n\n${cust} chuyển khoản giúp em qua:\n${bank}\n(Nội dung: Tên + SĐT). Chuyển xong báo em để em đóng gói gửi ngay nhé ạ!`;
+      } else if (tpl === 'cod') {
+        msg = `Dạ em chào ${cust}, shop đã lên đơn thành công:\n• Sản phẩm: ${item}\n• Tổng tiền thu hộ (COD): ${amount}\n\nĐơn dự kiến giao trong 2-3 ngày tới, ${cust} để ý điện thoại giúp shop ạ. Em cảm ơn!`;
+      } else if (tpl === 'remind') {
+        msg = `Dạ em chào ${cust}, em gửi lại thông tin thanh toán cho đơn "${item}" (${amount}) để mình tiện chuyển khoản ạ:\n${bank}\nKhi nào tiện ${cust} chuyển giúp em để em giữ hàng và gửi sớm cho mình nha!`;
+      } else {
+        msg = `Dạ chào ${cust}, đơn hàng "${item}" (${amount}) đã được shop bàn giao cho đơn vị vận chuyển rồi ạ.\nThông tin đơn / vận đơn: ${bank}\nCảm ơn ${cust} đã ủng hộ shop!`;
+      }
+      document.getElementById('out').value = msg;
+    }
+
+    function copyMsg() {
+      const el = document.getElementById('out');
+      navigator.clipboard?.writeText(el.value);
+      const btn = document.getElementById('copyBtn');
+      btn.textContent = '✓ Đã copy tin nhắn!';
+      setTimeout(() => { btn.textContent = 'Copy Tin Nhắn Ngay'; }, 1500);
+    }
+
+    renderMsg();
+  </script>
+</body>
+</html>

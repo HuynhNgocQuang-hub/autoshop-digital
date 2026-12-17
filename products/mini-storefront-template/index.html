@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BioShop — Mini Storefront</title>
+  <style>
+    :root { --bg:#09090b; --card:#18181b; --border:#27272a; --text:#fafafa; --muted:#a1a1aa; --accent:#22c55e; }
+    * { box-sizing:border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin:0; background:radial-gradient(circle at top,#18181b 0%,var(--bg) 65%); color:var(--text); display:flex; justify-content:center; padding:32px 16px; min-height:100vh; }
+    .container { width:100%; max-width:460px; }
+    .profile { text-align:center; margin-bottom:24px; }
+    .avatar { width:78px; height:78px; border-radius:50%; background:linear-gradient(135deg,#6366f1,#22c55e); margin:0 auto 12px; display:flex; align-items:center; justify-content:center; font-size:1.8rem; font-weight:800; color:#052e16; }
+    .socials { display:flex; justify-content:center; gap:8px; margin-top:12px; flex-wrap:wrap; }
+    .socials a { font-size:0.8rem; color:var(--text); text-decoration:none; padding:5px 12px; border-radius:99px; border:1px solid var(--border); background:#111113; }
+    .item { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:16px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; gap:12px; }
+    .item h3 { margin:0 0 4px; font-size:1rem; }
+    .item p { margin:0; font-size:0.84rem; color:var(--muted); }
+    .price { color:var(--accent); font-weight:700; font-size:0.9rem; margin-top:4px; }
+    .btn { background:#fafafa; color:#09090b; border:none; border-radius:9px; padding:9px 14px; font-weight:700; cursor:pointer; white-space:nowrap; }
+    .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,0.78); display:none; align-items:center; justify-content:center; padding:16px; }
+    .modal { background:var(--card); border:1px solid var(--border); border-radius:16px; max-width:380px; width:100%; padding:20px; text-align:center; }
+    .qr-box { background:#fff; padding:12px; border-radius:12px; margin:12px 0; color:#09090b; }
+    .qr-box img { max-width:210px; width:100%; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="profile">
+      <div class="avatar" id="avatarText">B</div>
+      <h1 id="shopTitle" style="margin:0 0 6px;font-size:1.35rem"></h1>
+      <p id="shopBio" style="margin:0;color:var(--muted);font-size:0.9rem"></p>
+      <div class="socials" id="socials"></div>
+    </div>
+    <div id="items"></div>
+  </div>
+
+  <div class="modal-bg" id="modalBg" onclick="if(event.target===this)closeModal()">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <strong id="mTitle">Thanh toán VietQR</strong>
+        <button class="btn" style="padding:4px 10px;background:#27272a;color:#fff" onclick="closeModal()">✕</button>
+      </div>
+      <div id="mInfo" style="font-size:0.86rem;color:var(--muted)"></div>
+      <div class="qr-box"><img id="mQr" alt="VietQR" /></div>
+      <div style="font-size:0.82rem;color:var(--muted)">Quét mã bằng app Ngân hàng hoặc MoMo, sau đó nhắn shop xác nhận đơn.</div>
+    </div>
+  </div>
+
+  <script>
+    // Chỉnh sửa thông tin shop của bạn tại đây:
+    const SHOP_CONFIG = {
+      avatar: 'S',
+      shopName: 'Tên Shop Của Bạn',
+      bio: 'Sản phẩm số & dịch vụ chất lượng cao • Giao nhanh 24/7',
+      bankBin: '970422',       // VD: 970422 (MB), 971025 (MoMo), 970436 (VCB)
+      bankAccount: '0123456789',
+      accountName: 'NGUYEN VAN A',
+      socials: [
+        { label: 'Zalo', url: 'https://zalo.me/' },
+        { label: 'Facebook', url: 'https://facebook.com/' },
+        { label: 'TikTok', url: 'https://tiktok.com/' }
+      ],
+      products: [
+        { name: 'Gói Template Canva / Notion', desc: 'Tải ngay sau thanh toán', price: 99000 },
+        { name: 'Ebook Hướng Dẫn Kinh Doanh', desc: 'PDF + Video hướng dẫn', price: 149000 },
+        { name: 'Tư vấn 1-1 Setup Shop', desc: '60 phút qua Google Meet', price: 299000 }
+      ]
+    };
+
+    const fmt = (n) => Number(n || 0).toLocaleString('vi-VN') + ' đ';
+    document.getElementById('avatarText').textContent = SHOP_CONFIG.avatar;
+    document.getElementById('shopTitle').textContent = SHOP_CONFIG.shopName;
+    document.getElementById('shopBio').textContent = SHOP_CONFIG.bio;
+    document.getElementById('socials').innerHTML = SHOP_CONFIG.socials
+      .map(s => `<a href="${s.url}" target="_blank" rel="noopener">${s.label}</a>`).join('');
+    document.getElementById('items').innerHTML = SHOP_CONFIG.products.map((p, idx) => `
+      <div class="item">
+        <div>
+          <h3>${p.name}</h3>
+          <p>${p.desc}</p>
+          <div class="price">${fmt(p.price)}</div>
+        </div>
+        <button class="btn" onclick="openPay(${idx})">Mua ngay</button>
+      </div>
+    `).join('');
+
+    function openPay(idx) {
+      const p = SHOP_CONFIG.products[idx];
+      const code = 'BIO' + Date.now().toString().slice(-5);
+      const qr = `https://img.vietqr.io/image/${SHOP_CONFIG.bankBin}-${encodeURIComponent(SHOP_CONFIG.bankAccount)}-compact2.png?amount=${p.price}&addInfo=${encodeURIComponent(code)}&accountName=${encodeURIComponent(SHOP_CONFIG.accountName)}`;
+      document.getElementById('mTitle').textContent = p.name;
+      document.getElementById('mInfo').textContent = `${fmt(p.price)} • Nội dung CK: ${code}`;
+      document.getElementById('mQr').src = qr;
+      document.getElementById('modalBg').style.display = 'flex';
+    }
+
+    function closeModal() {
+      document.getElementById('modalBg').style.display = 'none';
+    }
+  </script>
+</body>
+</html>

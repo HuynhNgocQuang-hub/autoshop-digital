@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Công cụ tính giá bán &amp; lãi ròng Shopee / TikTok / COD — AutoShop Digital</title>
+  <meta name="description" content="Tính nhanh giá bán đề xuất, phí sàn, phí thanh toán, hoàn đơn và lợi nhuận ròng cho shop bán hàng online. Miễn phí 100%." />
+  <style>
+    :root { --bg:#090d16; --card:#111827; --border:#1f2937; --text:#f9fafb; --muted:#9ca3af; --accent:#22c55e; --warn:#f59e0b; --danger:#f87171; }
+    * { box-sizing:border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin:0; background:radial-gradient(circle at top,#111827 0%,var(--bg) 65%); color:var(--text); padding:24px 16px; min-height:100vh; }
+    .wrap { max-width:940px; margin:0 auto; }
+    .top { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:10px; }
+    .top a { color:#38bdf8; text-decoration:none; font-size:0.9rem; font-weight:600; }
+    .grid { display:grid; grid-template-columns:1.05fr 0.95fr; gap:18px; }
+    @media (max-width:780px){ .grid { grid-template-columns:1fr; } }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:20px; }
+    h1 { margin:0 0 6px; font-size:1.5rem; }
+    .sub { color:var(--muted); margin:0 0 20px; font-size:0.94rem; }
+    label { display:block; font-size:0.84rem; color:var(--muted); margin:11px 0 4px; }
+    input, select { width:100%; padding:10px 12px; border-radius:9px; border:1px solid var(--border); background:#0b1220; color:var(--text); font-size:0.95rem; }
+    .row2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .kpi { background:#0b1220; border:1px solid var(--border); border-radius:12px; padding:14px; margin-bottom:10px; }
+    .kpi small { color:var(--muted); display:block; font-size:0.8rem; }
+    .kpi strong { font-size:1.45rem; color:var(--accent); }
+    .breakdown { font-size:0.88rem; line-height:1.8; color:#d1d5db; margin-top:10px; }
+    .breakdown div { display:flex; justify-content:space-between; border-bottom:1px dashed var(--border); padding:4px 0; }
+    .cta { margin-top:18px; background:linear-gradient(135deg,#052e16,#0c4a6e); border:1px solid #166534; border-radius:14px; padding:16px; }
+    .cta h3 { margin:0 0 6px; font-size:1.02rem; }
+    .cta p { margin:0 0 12px; font-size:0.88rem; color:#cbd5e1; }
+    .cta a { display:inline-block; background:var(--accent); color:#052e16; font-weight:800; padding:10px 16px; border-radius:9px; text-decoration:none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <a href="/">← Quay lại AutoShop Digital</a>
+      <span style="font-size:0.82rem;color:#86efac;background:#052e16;padding:4px 10px;border-radius:99px;border:1px solid #166534">Công cụ miễn phí 100%</span>
+    </div>
+
+    <h1>Máy tính Giá Bán &amp; Lãi Ròng Sàn TMĐT</h1>
+    <p class="sub">Tránh bán chạy nhưng lỗ ngầm do phí sàn, phí voucher/freeship, chi phí gói hàng và tỷ lệ hoàn đơn.</p>
+
+    <div class="grid">
+      <div class="card">
+        <label>Kênh bán hàng (Gợi ý mức phí tham khảo)</label>
+        <select id="channel" onchange="applyPreset()">
+          <option value="shopee">Shopee (Phí ~11% tổng hợp)</option>
+          <option value="tiktok">TikTok Shop (Phí ~9%)</option>
+          <option value="cod">Bán lẻ Facebook / Zalo / COD (Phí ~2%)</option>
+          <option value="custom">Tự nhập % phí</option>
+        </select>
+
+        <div class="row2">
+          <div>
+            <label>Giá vốn nhập hàng (đ)</label>
+            <input id="cost" type="number" value="80000" min="0" oninput="calc()" />
+          </div>
+          <div>
+            <label>Giá bán dự kiến (đ)</label>
+            <input id="price" type="number" value="169000" min="0" oninput="calc()" />
+          </div>
+        </div>
+
+        <div class="row2">
+          <div>
+            <label>Tổng % phí sàn + thanh toán</label>
+            <input id="feePct" type="number" value="11" min="0" max="80" step="0.5" oninput="calc()" />
+          </div>
+          <div>
+            <label>Chi phí đóng gói / vận hành / đơn (đ)</label>
+            <input id="packCost" type="number" value="5000" min="0" oninput="calc()" />
+          </div>
+        </div>
+
+        <div class="row2">
+          <div>
+            <label>Chi phí quảng cáo / 1 đơn (đ)</label>
+            <input id="adsCost" type="number" value="15000" min="0" oninput="calc()" />
+          </div>
+          <div>
+            <label>Tỷ lệ hoàn / hủy đơn (%)</label>
+            <input id="returnPct" type="number" value="4" min="0" max="90" step="0.5" oninput="calc()" />
+          </div>
+        </div>
+
+        <div style="margin-top:16px;padding-top:14px;border-top:1px dashed var(--border)">
+          <label style="margin-top:0;color:#38bdf8;font-weight:700">🎯 Tính ngược Giá Bán theo Lãi Mục Tiêu (đ/đơn)</label>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input id="targetProfit" type="number" value="35000" min="0" step="5000" oninput="calc()" />
+            <button onclick="applyTargetPrice()" style="white-space:nowrap;padding:10px 12px;border:none;border-radius:9px;background:#0284c7;color:#fff;font-weight:700;cursor:pointer">Áp dụng giá gợi ý</button>
+          </div>
+          <div style="font-size:0.86rem;color:var(--muted);margin-top:6px">Giá bán đề xuất: <strong id="suggestedPrice" style="color:#38bdf8">0 đ</strong></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="kpi">
+          <small>Lợi nhuận ròng thực tế / 1 đơn giao thành công</small>
+          <strong id="netProfit">0 đ</strong>
+        </div>
+        <div class="row2">
+          <div class="kpi">
+            <small>Biên lợi nhuận ròng</small>
+            <strong id="marginPct" style="font-size:1.2rem">0%</strong>
+          </div>
+          <div class="kpi">
+            <small>Giá hòa vốn tối thiểu</small>
+            <strong id="breakEven" style="font-size:1.2rem;color:#38bdf8">0 đ</strong>
+          </div>
+        </div>
+
+        <div class="breakdown">
+          <div><span>Giá bán</span><strong id="bPrice">0 đ</strong></div>
+          <div><span>Phí sàn &amp; thanh toán</span><span id="bFee">0 đ</span></div>
+          <div><span>Giá vốn + đóng gói</span><span id="bCost">0 đ</span></div>
+          <div><span>Quảng cáo / đơn</span><span id="bAds">0 đ</span></div>
+          <div><span>Dự phòng hoàn đơn</span><span id="bReturn">0 đ</span></div>
+        </div>
+
+        <div class="cta">
+          <h3>Muốn tự động lưu sổ đơn, tính lãi &amp; xuất VietQR không mất phí tháng?</h3>
+          <p>Dùng ngay <strong>VietQR POS &amp; Sổ Đơn Hàng Mini</strong> — mua 1 lần dùng vĩnh viễn ngay trên máy (tự áp mã giảm 20%).</p>
+          <a href="/?promo=LAUNCH20">Xem Bộ Công Cụ Shop (-20%) →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const fmt = (n) => Math.round(n).toLocaleString('vi-VN') + ' đ';
+
+    function applyPreset() {
+      const ch = document.getElementById('channel').value;
+      if (ch === 'shopee') document.getElementById('feePct').value = 11;
+      else if (ch === 'tiktok') document.getElementById('feePct').value = 9;
+      else if (ch === 'cod') document.getElementById('feePct').value = 2;
+      function applyTargetPrice() {
+      if (window._suggestedPrice > 0) {
+        document.getElementById('price').value = window._suggestedPrice;
+        calc();
+      }
+    }
+
+    calc();
+    }
+
+    function calc() {
+      const cost = Number(document.getElementById('cost').value || 0);
+      const price = Number(document.getElementById('price').value || 0);
+      const feePct = Number(document.getElementById('feePct').value || 0) / 100;
+      const pack = Number(document.getElementById('packCost').value || 0);
+      const ads = Number(document.getElementById('adsCost').value || 0);
+      const returnPct = Number(document.getElementById('returnPct').value || 0) / 100;
+
+      const fee = price * feePct;
+      const returnReserve = (pack + ads) * returnPct;
+      const net = price - fee - cost - pack - ads - returnReserve;
+      const margin = price > 0 ? (net / price) * 100 : 0;
+      const breakEven = feePct < 1 ? (cost + pack + ads + returnReserve) / (1 - feePct) : 0;
+      const target = Number(document.getElementById('targetProfit')?.value || 0);
+      const suggested = feePct < 1 ? Math.ceil((cost + pack + ads + returnReserve + target) / (1 - feePct) / 1000) * 1000 : 0;
+      window._suggestedPrice = suggested;
+      document.getElementById('suggestedPrice').textContent = fmt(suggested);
+
+      const netEl = document.getElementById('netProfit');
+      netEl.textContent = fmt(net);
+      netEl.style.color = net > 0 ? 'var(--accent)' : 'var(--danger)';
+
+      const marginEl = document.getElementById('marginPct');
+      marginEl.textContent = margin.toFixed(1) + '%';
+      marginEl.style.color = margin >= 15 ? 'var(--accent)' : margin > 0 ? 'var(--warn)' : 'var(--danger)';
+
+      document.getElementById('breakEven').textContent = fmt(breakEven);
+      document.getElementById('bPrice').textContent = fmt(price);
+      document.getElementById('bFee').textContent = '-' + fmt(fee);
+      document.getElementById('bCost').textContent = '-' + fmt(cost + pack);
+      document.getElementById('bAds').textContent = '-' + fmt(ads);
+      document.getElementById('bReturn').textContent = '-' + fmt(returnReserve);
+    }
+
+    function applyTargetPrice() {
+      if (window._suggestedPrice > 0) {
+        document.getElementById('price').value = window._suggestedPrice;
+        calc();
+      }
+    }
+
+    calc();
+  </script>
+</body>
+</html>

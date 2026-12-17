@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: autoshop-digital
+    runtime: docker
+    plan: free
+    envVars:
+      - key: PORT
+        value: "3080"
+      - key: SHOP_NAME
+        value: "AutoShop Digital"
+      - key: BANK_BIN
+        value: "971025"
+      - key: BANK_LABEL
+        value: "Ví điện tử MoMo"
+      - key: BANK_ACCOUNT
+        sync: false
+      - key: BANK_ACCOUNT_NAME
+        sync: false
+      - key: WEBHOOK_SECRET
+        generateValue: true
+      - key: ADMIN_TOKEN
+        generateValue: true

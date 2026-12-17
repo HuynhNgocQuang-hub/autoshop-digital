@@ -1,0 +1,6 @@
+Code,Customer,Item,Amount,Profit,Status
+DH1001,Chị Lan,Áo thun basic đen,159000,65000,PAID
+DH1002,Anh Minh,Quần short kaki,219000,90000,PAID
+DH1003,Bạn Hoa,Áo thun basic đen,159000,65000,PAID
+DH1004,Anh Tuấn,Combo 2 áo thun,299000,125000,PAID
+DH1005,Chị Mai,Áo thun basic đen,159000,65000,PENDING

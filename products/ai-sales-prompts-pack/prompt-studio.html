@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prompt Studio — Bộ 30+ Prompt AI Bán Hàng (Bản Đầy Đủ)</title>
+  <style>
+    :root { --bg:#090d16; --card:#111827; --border:#1f2937; --text:#f9fafb; --muted:#9ca3af; --accent:#22c55e; }
+    * { box-sizing:border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--text); padding:24px 16px; }
+    .wrap { max-width:980px; margin:0 auto; }
+    .top { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:18px; margin-bottom:18px; }
+    .inputs { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; margin-top:12px; }
+    input, select { width:100%; padding:9px 12px; border-radius:8px; border:1px solid var(--border); background:#0b1220; color:var(--text); }
+    .list { display:grid; gap:12px; }
+    .item { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; }
+    .item-head { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px; }
+    .tag { font-size:0.75rem; padding:2px 8px; border-radius:99px; background:#052e16; color:#86efac; }
+    pre { margin:0; white-space:pre-wrap; font-family:inherit; background:#0b1220; padding:12px; border-radius:8px; border:1px solid var(--border); color:#e5e7eb; font-size:0.9rem; line-height:1.5; }
+    button { background:var(--accent); color:#052e16; border:none; border-radius:8px; padding:7px 12px; font-weight:700; cursor:pointer; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <h1 style="margin:0 0 4px;font-size:1.35rem">Prompt Studio — 30 Prompt AI Bán Hàng Thực Chiến</h1>
+      <p style="margin:0;color:var(--muted);font-size:0.9rem">Điền thông tin sản phẩm của bạn 1 lần bên dưới, toàn bộ 30 prompt sẽ tự động điền sẵn để copy sang ChatGPT/Gemini.</p>
+      <div class="inputs">
+        <input id="pName" value="Áo thun cotton 250gsm" placeholder="Tên sản phẩm" oninput="render()" />
+        <input id="pPrice" value="159.000đ" placeholder="Giá bán" oninput="render()" />
+        <input id="pPain" value="mặc nóng bí, nhanh giãn cổ sau vài lần giặt" placeholder="Nỗi đau khách hàng" oninput="render()" />
+        <select id="cat" onchange="render()">
+          <option value="ALL">Tất cả 4 nhóm (30 prompt)</option>
+          <option value="TikTok">TikTok / Reels Hooks</option>
+          <option value="Shopee">SEO Shopee / Lazada</option>
+          <option value="Ads">Facebook / Threads Ads</option>
+          <option value="Close">Xử lý từ chối &amp; Chốt đơn</option>
+        </select>
+      </div>
+    </div>
+    <div class="list" id="list"></div>
+  </div>
+
+  <script>
+    const PROMPTS = [
+      { cat: 'TikTok', title: 'Hook đánh vào nỗi đau', text: 'Viết 5 câu mở đầu (dưới 12 từ) cho video TikTok bán {NAME} đánh thẳng vào nỗi đau "{PAIN}", giọng tự nhiên như người thật chia sẻ.' },
+      { cat: 'TikTok', title: 'Kịch bản review 30 giây', text: 'Viết kịch bản video 30 giây chia 3 phần (0-5s Hook, 5-20s Demo, 20-30s CTA khan hiếm) cho {NAME}, giá {PRICE}.' },
+      { cat: 'TikTok', title: 'So sánh Trước / Sau', text: 'Viết kịch bản Before - After cho {NAME} làm nổi bật sự khác biệt rõ rệt giúp khách hết lo "{PAIN}".' },
+      { cat: 'TikTok', title: 'Bóc phốt hiểu lầm', text: 'Liệt kê 3 sai lầm phổ biến khiến khách hàng mua nhầm sản phẩm kém chất lượng gây "{PAIN}" và cách {NAME} giải quyết.' },
+      { cat: 'TikTok', title: 'Kịch bản livestream 3 phút', text: 'Viết kịch bản chốt đơn livestream 3 phút cho {NAME} giá {PRICE} kèm câu kêu gọi bấm giỏ hàng góc trái.' },
+      { cat: 'TikTok', title: 'Storytelling cá nhân', text: 'Viết câu chuyện 150 chữ kể trải nghiệm thật từ lúc gặp "{PAIN}" đến khi dùng {NAME}, kết thúc tự nhiên.' },
+      { cat: 'TikTok', title: 'Video trả lời bình luận', text: 'Khách bình luận "Sao giá {PRICE} cao thế?". Viết kịch bản video 20 giây giải thích giá trị khác biệt của {NAME}.' },
+      { cat: 'TikTok', title: 'Mẹo giá trị lồng ghép sản phẩm', text: 'Chia sẻ 3 mẹo hữu ích giúp tránh "{PAIN}", ở mẹo thứ 3 lồng ghép khéo léo {NAME}.' },
+      { cat: 'Shopee', title: 'Tiêu đề chuẩn SEO Shopee', text: 'Đề xuất 5 tiêu đề sản phẩm chuẩn SEO Shopee (dưới 120 ký tự) cho {NAME} đánh đúng nhu cầu giải quyết "{PAIN}".' },
+      { cat: 'Shopee', title: 'Mô tả cấu trúc 5 phần', text: 'Viết mô tả sản phẩm cho {NAME} gồm: Điểm nổi bật, Thông số, Ai nên dùng, Hướng dẫn bảo quản/sử dụng, Cam kết đổi trả.' },
+      { cat: 'Shopee', title: 'Bullet points lợi ích', text: 'Chuyển các ưu điểm của {NAME} thành 6 gạch đầu dòng ngắn gọn bắt đầu bằng lợi ích thực tế cho người mua.' },
+      { cat: 'Shopee', title: 'Bộ FAQ chèn ảnh sản phẩm', text: 'Liệt kê 5 câu hỏi khách hay băn khoăn nhất trước khi bấm mua {NAME} kèm câu trả lời dưới 20 từ.' },
+      { cat: 'Shopee', title: 'Khác biệt hóa với shop giá rẻ', text: 'Viết đoạn cam kết chất lượng cho {NAME} (giá {PRICE}) giải thích vì sao đáng tiền hơn hàng rẻ dễ gặp "{PAIN}".' },
+      { cat: 'Shopee', title: '15 từ khóa tìm kiếm ngách', text: 'Gợi ý 15 từ khóa ngách người Việt hay gõ trên Shopee/TikTok khi tìm mua {NAME}.' },
+      { cat: 'Shopee', title: 'Mẫu trả lời đánh giá 5 sao & 1 sao', text: 'Viết 3 mẫu trả lời đánh giá 5 sao thân thiện và 3 mẫu xử lý đánh giá 1-2 sao bình tĩnh, chuyên nghiệp cho shop bán {NAME}.' },
+      { cat: 'Ads', title: 'Công thức PAS', text: 'Viết bài bán {NAME} giá {PRICE} theo công thức PAS (Problem-Agitate-Solve), mở đầu bằng tình huống "{PAIN}".' },
+      { cat: 'Ads', title: 'Công thức AIDA ngắn gọn', text: 'Viết 1 bài quảng cáo Facebook dưới 120 từ theo công thức AIDA cho {NAME} giá ưu đãi {PRICE}.' },
+      { cat: 'Ads', title: 'Bài chia sẻ hội nhóm (Soft Sell)', text: 'Viết bài chia sẻ kinh nghiệm chọn mua sản phẩm tránh "{PAIN}" để đăng hội nhóm Facebook, không bán hàng lộ liễu.' },
+      { cat: 'Ads', title: 'Bài gom đơn / Flash Sale', text: 'Viết bài tạo cảm giác khan hiếm (chỉ còn 15 suất ưu đãi giá {PRICE} trong hôm nay) cho {NAME}.' },
+      { cat: 'Ads', title: 'Chuyển feedback thành bài kể chuyện', text: 'Biến 1 phản hồi khen ngợi của khách đã mua {NAME} thành bài đăng kể chuyện thuyết phục người chưa mua.' },
+      { cat: 'Ads', title: '3 bài Threads tương tác cao', text: 'Viết 3 bài Threads ngắn (dưới 250 ký tự) nêu quan điểm sắc bén về chất lượng sản phẩm tránh "{PAIN}" để kéo bình luận.' },
+      { cat: 'Ads', title: '3 góc tiếp cận test A/B Ads', text: 'Viết 3 mở đầu quảng cáo hoàn toàn khác nhau (Tiết kiệm / Tiện lợi / An toàn chất lượng) cho {NAME}.' },
+      { cat: 'Close', title: 'Xử lý khách chê đắt', text: 'Khách nhắn "Bên kia bán rẻ hơn". Viết 2 phương án trả lời lịch sự giải thích giá trị {NAME} ({PRICE}) giúp khách không bị "{PAIN}".' },
+      { cat: 'Close', title: 'Khách nói "Để suy nghĩ thêm"', text: 'Viết tin nhắn phản hồi khi khách bảo "Để chị suy nghĩ thêm" với {NAME}, giữ thiện cảm và tạo lý do nhẹ để chốt hôm nay.' },
+      { cat: 'Close', title: 'Khách sợ hàng không giống ảnh', text: 'Viết mẫu tin nhắn cam kết kiểm hàng / đổi trả rõ ràng cho {NAME} giá {PRICE} để khách yên tâm.' },
+      { cat: 'Close', title: 'Up-sell Combo tăng giá trị đơn', text: 'Khách vừa chốt 1 {NAME} ({PRICE}). Viết câu gợi ý mua combo 2 chiếc để tiết kiệm phí ship mà không bị sỗ sàng.' },
+      { cat: 'Close', title: 'Follow-up khách im lặng sau hỏi giá', text: 'Khách hỏi giá {NAME} ({PRICE}) rồi im lặng 24h. Viết 2 tin nhắn hỏi thăm tự nhiên, không gây phiền.' },
+      { cat: 'Close', title: 'Nhắc chuyển khoản tinh tế', text: 'Khách chốt đơn {NAME} ({PRICE}) nhưng chưa chuyển khoản. Viết mẫu nhắc thanh toán lịch sự để giữ suất ưu đãi.' },
+      { cat: 'Close', title: 'Xin feedback ảnh sau 3 ngày', text: 'Khách nhận {NAME} được 3 ngày. Viết tin nhắn hỏi thăm trải nghiệm và tặng mã giảm giá 10% cho đơn sau nếu gửi feedback.' },
+      { cat: 'Close', title: 'Chăm sóc khách cũ ra mẫu mới', text: 'Viết tin nhắn gửi khách từng mua {NAME} để giới thiệu sản phẩm mới kèm ưu đãi riêng cho khách thân thiết.' }
+    ];
+
+    function render() {
+      const name = document.getElementById('pName').value.trim() || '[TÊN SẢN PHẨM]';
+      const price = document.getElementById('pPrice').value.trim() || '[GIÁ]';
+      const pain = document.getElementById('pPain').value.trim() || '[NỖI ĐAU KHÁCH]';
+      const cat = document.getElementById('cat').value;
+      const items = PROMPTS.filter(p => cat === 'ALL' || p.cat === cat);
+
+      document.getElementById('list').innerHTML = items.map((p, i) => {
+        const filled = p.text.replaceAll('{NAME}', name).replaceAll('{PRICE}', price).replaceAll('{PAIN}', pain);
+        return `
+          <div class="item">
+            <div class="item-head">
+              <div><span class="tag">${p.cat}</span> <strong style="margin-left:6px">${p.title}</strong></div>
+              <button onclick="copyPrompt(${i}, this)">Copy Prompt</button>
+            </div>
+            <pre id="pr_${i}">${filled}</pre>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function copyPrompt(i, btn) {
+      const text = document.getElementById('pr_' + i).textContent;
+      navigator.clipboard?.writeText(text);
+      const old = btn.textContent;
+      btn.textContent = '✓ Đã copy';
+      setTimeout(() => { btn.textContent = old; }, 1200);
+    }
+
+    render();
+  </script>
+</body>
+</html>

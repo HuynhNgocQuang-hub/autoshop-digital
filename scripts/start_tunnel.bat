@@ -1,0 +1,3 @@
+@echo off
+echo Opening public HTTPS tunnel to http://localhost:3080 ...
+ssh -o StrictHostKeyChecking=no -o ServerAliveInterval=30 -R 80:127.0.0.1:3080 nokey@localhost.run

@@ -1,0 +1,204 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { createApp } = require('../src/server');
+const { runMaintenance } = require('../scripts/maintenance');
+
+test('AutoShop end-to-end survival flow', async (t) => {
+  const tempData = fs.mkdtempSync(path.join(os.tmpdir(), 'autoshop-test-'));
+  const { server } = createApp({
+    dataDir: tempData,
+    webhookSecret: 'test-webhook-secret',
+    adminToken: 'test-admin-token',
+    bankAccount: '0123456789',
+    bankBin: '970422',
+  });
+
+  await new Promise((resolve) => server.listen(0, resolve));
+  const port = server.address().port;
+  const baseUrl = `http://127.0.0.1:${port}`;
+
+  t.after(() => {
+    server.close();
+    fs.rmSync(tempData, { recursive: true, force: true });
+  });
+
+  // 1. Health check
+  const healthRes = await fetch(`${baseUrl}/api/health`);
+  assert.equal(healthRes.status, 200);
+  const health = await healthRes.json();
+  assert.equal(health.status, 'ALIVE');
+  assert.equal(health.bundlesReady, true);
+  assert.equal(health.bankConfigured, true);
+
+  // 2. Create order
+  const orderRes = await fetch(`${baseUrl}/api/orders`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ productId: 'vietqr-pos-kit', customerEmail: 'buyer@example.com' }),
+  });
+  assert.equal(orderRes.status, 201);
+  const order = await orderRes.json();
+  assert.equal(order.status, 'PENDING');
+  assert.ok(order.vietqrUrl.includes('img.vietqr.io'));
+
+  // 3. Reject unauthorized webhook
+  const badHook = await fetch(`${baseUrl}/api/webhook/payment`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-webhook-secret': 'wrong' },
+    body: JSON.stringify({ orderCode: order.orderCode, amountVnd: order.amountVnd }),
+  });
+  assert.equal(badHook.status, 401);
+
+  // 4. Confirm via webhook & download real zip
+  const goodHook = await fetch(`${baseUrl}/api/webhook/payment`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-webhook-secret': 'test-webhook-secret' },
+    body: JSON.stringify({ orderCode: order.orderCode, amountVnd: order.amountVnd }),
+  });
+  assert.equal(goodHook.status, 200);
+  const paid = await goodHook.json();
+  assert.equal(paid.status, 'PAID');
+  assert.ok(paid.licenseKey.startsWith('KEY-'));
+
+  const dlRes = await fetch(`${baseUrl}${paid.downloadUrl}`);
+  assert.equal(dlRes.status, 200);
+  assert.equal(dlRes.headers.get('content-type'), 'application/zip');
+  const buf = Buffer.from(await dlRes.arrayBuffer());
+  assert.equal(buf.slice(0, 2).toString(), 'PK');
+
+  // 5. Log expense & verify net profit
+  const expRes = await fetch(`${baseUrl}/api/admin/expenses`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-admin-token': 'test-admin-token' },
+    body: JSON.stringify({ title: 'Domain test', amountVnd: 20000 }),
+  });
+  assert.equal(expRes.status, 201);
+
+  const treasuryRes = await fetch(`${baseUrl}/api/admin/treasury`, {
+    headers: { 'x-admin-token': 'test-admin-token' },
+  });
+  assert.equal(treasuryRes.status, 200);
+  const treasury = await treasuryRes.json();
+  assert.equal(treasury.totalRevenueVnd, 99000);
+  assert.equal(treasury.totalExpensesVnd, 20000);
+  assert.equal(treasury.netProfitVnd, 79000);
+
+  // 6. SePay webhook format + live preview + maintenance backup/report
+  const order2Res = await fetch(`${baseUrl}/api/orders`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ productId: 'mini-storefront-template' }),
+  });
+  const order2 = await order2Res.json();
+  const sepayHook = await fetch(`${baseUrl}/api/webhook/payment`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-webhook-secret': 'test-webhook-secret' },
+    body: JSON.stringify({
+      transferType: 'in',
+      transferAmount: 79000,
+      content: `CHUYEN KHOAN ${order2.orderCode} CAM ON`,
+    }),
+  });
+  assert.equal(sepayHook.status, 200);
+  const sepayPaid = await sepayHook.json();
+  assert.equal(sepayPaid.status, 'PAID');
+
+  const previewRes = await fetch(`${baseUrl}/preview/vietqr-pos-kit`);
+  assert.equal(previewRes.status, 200);
+
+  const calcToolRes = await fetch(`${baseUrl}/tools/profit-calculator`);
+  assert.equal(calcToolRes.status, 200);
+
+  const replyToolRes = await fetch(`${baseUrl}/tools/quick-reply`);
+  assert.equal(replyToolRes.status, 200);
+
+  // 7. Combo 3-in-1 bundle order & download
+  const comboOrderRes = await fetch(`${baseUrl}/api/orders`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ productId: 'autoshop-combo-all', customerEmail: 'vip@example.com' }),
+  });
+  assert.equal(comboOrderRes.status, 201);
+  const comboOrder = await comboOrderRes.json();
+  assert.equal(comboOrder.amountVnd, 219000);
+  const comboConfirm = await fetch(`${baseUrl}/api/admin/orders/${comboOrder.orderCode}/confirm`, {
+    method: 'POST',
+    headers: { 'x-admin-token': 'test-admin-token' },
+  });
+  assert.equal(comboConfirm.status, 200);
+  const comboPaid = await comboConfirm.json();
+  const comboDl = await fetch(`${baseUrl}${comboPaid.downloadUrl}`);
+  assert.equal(comboDl.status, 200);
+  const comboBuf = Buffer.from(await comboDl.arrayBuffer());
+  assert.equal(comboBuf.slice(0, 2).toString(), 'PK');
+
+  // 8. Promo code validation & discounted VietQR order
+  const promoRes = await fetch(`${baseUrl}/api/promo/LAUNCH20`);
+  assert.equal(promoRes.status, 200);
+  const promo = await promoRes.json();
+  assert.equal(promo.valid, true);
+  assert.equal(promo.discountPct, 20);
+
+  const discOrderRes = await fetch(`${baseUrl}/api/orders`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ productId: 'vietqr-pos-kit', promoCode: 'LAUNCH20' }),
+  });
+  assert.equal(discOrderRes.status, 201);
+  const discOrder = await discOrderRes.json();
+  assert.equal(discOrder.originalAmountVnd, 99000);
+  assert.equal(discOrder.discountVnd, 19800);
+  assert.equal(discOrder.amountVnd, 79200);
+  assert.ok(discOrder.vietqrUrl.includes('amount=79200'));
+
+  // 9. SEO endpoints & Admin CSV export
+  const robotsRes = await fetch(`${baseUrl}/robots.txt`);
+  assert.equal(robotsRes.status, 200);
+  assert.ok((await robotsRes.text()).includes('Sitemap:'));
+
+  const sitemapRes = await fetch(`${baseUrl}/sitemap.xml`);
+  assert.equal(sitemapRes.status, 200);
+  assert.ok((await sitemapRes.text()).includes('/tools/profit-calculator'));
+
+  const csvRes = await fetch(`${baseUrl}/api/admin/orders.csv`, {
+    headers: { 'x-admin-token': 'test-admin-token' },
+  });
+  assert.equal(csvRes.status, 200);
+  assert.ok((await csvRes.text()).includes('OrderCode,Product,CustomerEmail'));
+
+  // 10. Cancel pending order & product revenue breakdown
+  const cancelRes = await fetch(`${baseUrl}/api/admin/orders/${discOrder.orderCode}/cancel`, {
+    method: 'POST',
+    headers: { 'x-admin-token': 'test-admin-token' },
+  });
+  assert.equal(cancelRes.status, 200);
+  assert.equal((await cancelRes.json()).status, 'CANCELLED');
+
+  const tr2 = await (await fetch(`${baseUrl}/api/admin/treasury`, { headers: { 'x-admin-token': 'test-admin-token' } })).json();
+  assert.ok(Array.isArray(tr2.productBreakdown) && tr2.productBreakdown.length >= 2);
+
+  // 11. XSS input sanitization on customerEmail
+  const xssRes = await fetch(`${baseUrl}/api/orders`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ productId: 'vietqr-pos-kit', customerEmail: '<script>alert(1)</script>user@test.com' }),
+  });
+  assert.equal(xssRes.status, 201);
+  const xssOrder = await xssRes.json();
+  const tr3 = await (await fetch(`${baseUrl}/api/admin/treasury`, { headers: { 'x-admin-token': 'test-admin-token' } })).json();
+  const saved = tr3.orders.find((o) => o.orderCode === xssOrder.orderCode);
+  assert.ok(saved && !saved.customerEmail.includes('<') && !saved.customerEmail.includes('>'));
+
+  // 12. AI Sales Prompts Pack preview & catalog count
+  const promptsPreview = await fetch(`${baseUrl}/preview/ai-sales-prompts-pack`);
+  assert.equal(promptsPreview.status, 200);
+  const catalogData = await (await fetch(`${baseUrl}/api/products`)).json();
+  assert.equal(catalogData.products.length, 5);
+
+  const maint = runMaintenance({ dataDir: tempData, bankAccount: '0123456789' });
+  assert.ok(fs.existsSync(maint.backupPath));
+  assert.ok(fs.existsSync(maint.reportPath));
+});
