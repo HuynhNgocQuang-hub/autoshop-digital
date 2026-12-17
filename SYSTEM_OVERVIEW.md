@@ -90,7 +90,7 @@ d:\Shop
 - `GET /login` & `GET /register` — Trang **Đăng nhập / Đăng ký** (`public/login.html`, hỗ trợ cả Email/Mật khẩu và nút **Google OAuth2**).
 - `GET /api/auth/google` & `GET /api/auth/google/callback` — Luồng Google OAuth2 (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `GOOGLE_ADMIN_EMAILS`).
 - `GET /logout` — Thu hồi JWT (`jti` blacklist), xóa cookie `autoshop_jwt` và chuyển hướng `/login?logged_out=1`.
-- `GET /api/auth/me`, `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout` — Cấp & thu hồi **HS256 JWT** (`src/jwt.js`, trả về cả `HttpOnly` cookie `autoshop_jwt` lẫn `accessToken` Bearer).
+- `GET /api/auth/me`, `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/refresh`, `POST /api/auth/logout`, `POST /api/auth/logout-all`, `POST /api/auth/change-password` — Cấp, gia hạn & thu hồi **HS256 JWT** (`tv` tokenVersion, chặn brute-force 5 lần/15 phút, `rememberMe` 30 ngày, đăng xuất tất cả thiết bị).
 
 ### Public Endpoints (Guest & Customer)
 - `GET /` & `GET /guest` — Trang **Guest** (`public/index.html`, không chứa link `/admin`).

@@ -37,6 +37,7 @@
         <input id="tokenInput" type="password" placeholder="Admin Token (hoặc đăng nhập tại /login)" style="width:270px" />
         <button onclick="saveToken()">Kết nối</button>
         <button onclick="adminLogout()" style="background:#7f1d1d;color:#fecaca">🚪 Đăng xuất</button>
+        <button onclick="adminLogoutAll()" style="background:#450a0a;color:#fca5a5;border:1px solid #991b1b">🔒 Đăng xuất tất cả thiết bị</button>
       </div>
     </div>
 
@@ -147,6 +148,12 @@
       await fetch('/api/auth/logout', { method: 'POST' });
       sessionStorage.removeItem('autoshop_admin_token');
       location.href = '/login?logged_out=1';
+    }
+
+    async function adminLogoutAll() {
+      await fetch('/api/auth/logout-all', { method: 'POST' });
+      sessionStorage.removeItem('autoshop_admin_token');
+      location.href = '/login?logged_out=all';
     }
 
     function renderOrders() {

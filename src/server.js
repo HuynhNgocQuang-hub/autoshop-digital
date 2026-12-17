@@ -172,7 +172,7 @@ function createApp(customConfig = {}) {
   const jwtSecret = String(cfg.jwtSecret || cfg.webhookSecret || 'autoshop-jwt-secret');
   const googleEnabled = Boolean(cfg.googleClientId && cfg.googleClientSecret);
 
-  function issueAuthJwt(user) {
+  function issueAuthJwt(user, ttlSec = 7 * 86400) {
     return signJwt(
       {
         sub: user.id,
@@ -180,9 +180,10 @@ function createApp(customConfig = {}) {
         email: user.email,
         role: user.role,
         provider: user.provider || 'local',
+        tv: Number(user.tokenVersion || 1),
       },
       jwtSecret,
-      7 * 86400
+      ttlSec
     );
   }
 
@@ -195,14 +196,17 @@ function createApp(customConfig = {}) {
       const bearerMatch = authHeader.match(/^Bearer\s+(.+)$/i);
       const rawJwt = bearerMatch ? bearerMatch[1].trim() : cookies.autoshop_jwt || '';
       const jwtPayload = rawJwt ? verifyJwt(rawJwt, jwtSecret) : null;
+      const currentTv = jwtPayload ? store.getUserTokenVersion(jwtPayload.sub, jwtPayload.role) : null;
+      const tvMatch = jwtPayload && currentTv !== null && Number(jwtPayload.tv || 1) === Number(currentTv);
       const authUser =
-        jwtPayload && !store.isJwtRevoked(jwtPayload.jti)
+        jwtPayload && tvMatch && !store.isJwtRevoked(jwtPayload.jti)
           ? {
               id: jwtPayload.sub,
               name: jwtPayload.name,
               email: jwtPayload.email,
               role: jwtPayload.role,
               provider: jwtPayload.provider || 'local',
+              tokenVersion: Number(jwtPayload.tv || 1),
               jti: jwtPayload.jti,
               exp: jwtPayload.exp,
             }
@@ -221,6 +225,7 @@ function createApp(customConfig = {}) {
           authenticated: true,
           authType: 'JWT',
           googleEnabled,
+          expiresAt: new Date(authUser.exp * 1000).toISOString(),
           user: {
             id: authUser.id,
             name: authUser.name,
@@ -259,29 +264,57 @@ function createApp(customConfig = {}) {
           return sendJson(res, 400, { error: 'Vui lòng nhập tài khoản và mật khẩu.' });
         }
 
+        const rate = store.checkLoginRateLimit(id);
+        if (!rate.allowed) {
+          return sendJson(
+            res,
+            429,
+            { error: `Bạn đã nhập sai quá nhiều lần. Vui lòng thử lại sau ${rate.retryAfterSec} giây.`, retryAfterSec: rate.retryAfterSec },
+            { 'Retry-After': String(rate.retryAfterSec) }
+          );
+        }
+
+        const ttlSec = body.rememberMe === true ? 30 * 86400 : body.rememberMe === false ? 86400 : 7 * 86400;
         const adminPass = String(cfg.adminPassword || cfg.adminToken);
         const isAdminId = id === cfg.adminUsername.toLowerCase() || id === 'admin@autoshop.local';
         if (isAdminId && safeEqual(password, adminPass)) {
-          const adminUser = { id: 'ADMIN', name: 'Quản trị viên', email: cfg.adminUsername, role: 'admin', provider: 'local' };
-          const token = issueAuthJwt(adminUser);
+          store.clearLoginFailures(id);
+          const tv = store.getUserTokenVersion('ADMIN', 'admin') || 1;
+          const adminUser = { id: 'ADMIN', name: 'Quản trị viên', email: cfg.adminUsername, role: 'admin', provider: 'local', tokenVersion: tv };
+          const token = issueAuthJwt(adminUser, ttlSec);
           return sendJson(
             res,
             200,
             { ok: true, user: adminUser, accessToken: token, tokenType: 'Bearer', redirectTo: safeNextPath(body.next, '/admin') },
-            { 'Set-Cookie': makeCookie('autoshop_jwt', token, req, 7 * 86400) }
+            { 'Set-Cookie': makeCookie('autoshop_jwt', token, req, ttlSec) }
           );
         }
 
         const customer = store.authenticateCustomer({ email: id, password });
         if (!customer) {
+          store.recordLoginFailure(id);
           return sendJson(res, 401, { error: 'Sai tài khoản hoặc mật khẩu.' });
         }
-        const token = issueAuthJwt(customer);
+        store.clearLoginFailures(id);
+        const token = issueAuthJwt(customer, ttlSec);
         return sendJson(
           res,
           200,
           { ok: true, user: customer, accessToken: token, tokenType: 'Bearer', redirectTo: safeNextPath(body.next, '/customer') },
-          { 'Set-Cookie': makeCookie('autoshop_jwt', token, req, 7 * 86400) }
+          { 'Set-Cookie': makeCookie('autoshop_jwt', token, req, ttlSec) }
+        );
+      }
+
+      if (req.method === 'POST' && pathname === '/api/auth/refresh') {
+        if (!authUser) return sendJson(res, 401, { error: 'Chưa đăng nhập.' });
+        store.revokeJwt(authUser.jti, authUser.exp);
+        const ttlSec = 7 * 86400;
+        const token = issueAuthJwt(authUser, ttlSec);
+        return sendJson(
+          res,
+          200,
+          { ok: true, accessToken: token, tokenType: 'Bearer', expiresAt: new Date(Date.now() + ttlSec * 1000).toISOString() },
+          { 'Set-Cookie': makeCookie('autoshop_jwt', token, req, ttlSec) }
         );
       }
 
@@ -293,6 +326,43 @@ function createApp(customConfig = {}) {
           200,
           { ok: true, redirectTo: '/login?logged_out=1' },
           { 'Set-Cookie': [makeCookie('autoshop_jwt', '', req, 0), makeCookie('autoshop_sid', '', req, 0)] }
+        );
+      }
+
+      if (req.method === 'POST' && pathname === '/api/auth/logout-all') {
+        if (authUser) {
+          store.revokeJwt(authUser.jti, authUser.exp);
+          store.bumpTokenVersion(authUser.id, authUser.role);
+        }
+        if (cookies.autoshop_sid) store.deleteSession(cookies.autoshop_sid);
+        return sendJson(
+          res,
+          200,
+          { ok: true, redirectTo: '/login?logged_out=all' },
+          { 'Set-Cookie': [makeCookie('autoshop_jwt', '', req, 0), makeCookie('autoshop_sid', '', req, 0)] }
+        );
+      }
+
+      if (req.method === 'POST' && pathname === '/api/auth/change-password') {
+        if (!authUser || authUser.role !== 'customer') {
+          return sendJson(res, 401, { error: 'Vui lòng đăng nhập tài khoản khách hàng.' });
+        }
+        const body = await readJsonBody(req);
+        const changed = store.changeCustomerPassword({
+          userId: authUser.id,
+          currentPassword: body.currentPassword,
+          newPassword: body.newPassword,
+        });
+        if (changed.error) {
+          return sendJson(res, 400, { error: changed.error });
+        }
+        store.revokeJwt(authUser.jti, authUser.exp);
+        const token = issueAuthJwt(changed.user, 7 * 86400);
+        return sendJson(
+          res,
+          200,
+          { ok: true, message: 'Đổi mật khẩu thành công. Các thiết bị khác đã được đăng xuất.', accessToken: token },
+          { 'Set-Cookie': makeCookie('autoshop_jwt', token, req, 7 * 86400) }
         );
       }
 

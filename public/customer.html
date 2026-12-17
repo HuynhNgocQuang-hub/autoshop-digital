@@ -82,6 +82,26 @@
       <p class="muted">Bấm vào mã đơn bên dưới để mở nhanh trạng thái thanh toán hoặc tải lại sản phẩm.</p>
       <div id="historyList" style="display:flex;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:0.86rem">Chưa có lịch sử đơn trên trình duyệt này.</div>
     </section>
+
+    <section id="accountCard" class="card" style="display:none;margin-top:18px">
+      <h2>4. Tài khoản &amp; Bảo mật (JWT)</h2>
+      <div id="accountMeta" class="box" style="margin-bottom:14px"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">
+        <button type="button" onclick="refreshJwtSession()" style="background:#1e293b;color:#38bdf8;border:1px solid #334155">🔄 Gia hạn phiên</button>
+        <button type="button" onclick="logout(false)" style="background:#7f1d1d;color:#fecaca">🚪 Đăng xuất</button>
+        <button type="button" onclick="logout(true)" style="background:#450a0a;color:#fca5a5;border:1px solid #991b1b">🔒 Đăng xuất tất cả thiết bị</button>
+      </div>
+      <form onsubmit="changePassword(event)" style="border-top:1px solid var(--border);padding-top:14px">
+        <strong style="display:block;margin-bottom:8px;font-size:0.95rem">Đổi mật khẩu tài khoản</strong>
+        <div class="row" style="flex-wrap:wrap">
+          <input id="curPw" type="password" placeholder="Mật khẩu hiện tại (để trống nếu dùng Google)" style="min-width:200px" />
+          <input id="newPw" type="password" minlength="6" placeholder="Mật khẩu mới (≥6 ký tự)" required style="min-width:180px" />
+          <input id="confirmNewPw" type="password" minlength="6" placeholder="Nhập lại mật khẩu mới" required style="min-width:180px" />
+          <button type="submit">Cập nhật mật khẩu</button>
+        </div>
+        <div id="pwChangeMsg" style="font-size:0.85rem;color:var(--muted)"></div>
+      </form>
+    </section>
   </main>
 
   <a id="zaloFloat" href="#" target="_blank" rel="noopener" style="display:none;position:fixed;right:18px;bottom:18px;z-index:25;background:#0068ff;color:#fff;padding:11px 16px;border-radius:999px;font-weight:700;font-size:0.88rem;text-decoration:none;box-shadow:0 8px 24px rgba(0,104,255,0.4)">💬 Hỗ trợ Zalo</a>
@@ -275,9 +295,46 @@
         .join('');
     }
 
-    async function logout() {
-      await fetch('/api/auth/logout', { method: 'POST' });
-      location.href = '/login?logged_out=1';
+    async function logout(allDevices = false) {
+      await fetch(allDevices ? '/api/auth/logout-all' : '/api/auth/logout', { method: 'POST' });
+      location.href = allDevices ? '/login?logged_out=all' : '/login?logged_out=1';
+    }
+
+    async function refreshJwtSession() {
+      const msg = document.getElementById('pwChangeMsg');
+      const res = await fetch('/api/auth/refresh', { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok) {
+        if (msg) msg.innerHTML = `<span style="color:#f87171">${escHtml(data.error || 'Không thể gia hạn phiên.')}</span>`;
+        return;
+      }
+      if (msg) msg.innerHTML = `<span style="color:#4ade80">✓ Đã gia hạn phiên JWT mới đến ${escHtml(new Date(data.expiresAt).toLocaleString('vi-VN'))}.</span>`;
+    }
+
+    async function changePassword(e) {
+      e.preventDefault();
+      const msg = document.getElementById('pwChangeMsg');
+      const currentPassword = document.getElementById('curPw').value;
+      const newPassword = document.getElementById('newPw').value;
+      const confirmNewPw = document.getElementById('confirmNewPw').value;
+      if (newPassword !== confirmNewPw) {
+        msg.innerHTML = '<span style="color:#f87171">Mật khẩu mới nhập lại không khớp.</span>';
+        return;
+      }
+      const res = await fetch('/api/auth/change-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ currentPassword, newPassword })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msg.innerHTML = `<span style="color:#f87171">${escHtml(data.error || 'Đổi mật khẩu thất bại.')}</span>`;
+        return;
+      }
+      document.getElementById('curPw').value = '';
+      document.getElementById('newPw').value = '';
+      document.getElementById('confirmNewPw').value = '';
+      msg.innerHTML = `<span style="color:#4ade80">✓ ${escHtml(data.message || 'Đổi mật khẩu thành công.')}</span>`;
     }
 
     (async function init() {
@@ -301,10 +358,22 @@
         if (me.authenticated && me.user) {
           authBox.innerHTML = `
             <span style="font-size:0.84rem;color:#cbd5e1">👤 ${escHtml(me.user.name)}</span>
-            <button onclick="logout()" style="background:#3f1d1d;color:#fecaca;padding:6px 12px;font-size:0.82rem">Đăng xuất</button>
+            <button onclick="logout(false)" style="background:#3f1d1d;color:#fecaca;padding:6px 12px;font-size:0.82rem">Đăng xuất</button>
           `;
-          if (me.user.role === 'customer' && me.user.email) {
-            loggedInCustomerEmail = me.user.email;
+          if (me.user.role === 'customer') {
+            loggedInCustomerEmail = me.user.email || '';
+            const card = document.getElementById('accountCard');
+            const meta = document.getElementById('accountMeta');
+            if (card && meta) {
+              const expTxt = me.expiresAt ? new Date(me.expiresAt).toLocaleString('vi-VN') : '7 ngày';
+              const provTxt = me.user.provider === 'google' ? 'Google OAuth2 (JWT)' : 'Email & Mật khẩu (JWT)';
+              meta.innerHTML = `
+                Tên hiển thị: <strong>${escHtml(me.user.name)}</strong><br>
+                Email: <strong>${escHtml(me.user.email)}</strong><br>
+                Phương thức: <strong>${escHtml(provTxt)}</strong> • Phiên hết hạn: <strong>${escHtml(expTxt)}</strong>
+              `;
+              card.style.display = 'block';
+            }
           }
         } else {
           authBox.innerHTML = `<a href="/login?next=/customer" style="background:#1e293b;color:#f8fafc;padding:6px 12px;border-radius:8px;border:1px solid #334155;text-decoration:none;font-size:0.84rem;font-weight:700">🔐 Đăng nhập / Đăng ký</a>`;

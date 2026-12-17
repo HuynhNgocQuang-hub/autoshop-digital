@@ -116,6 +116,8 @@ function createStore(dataDir) {
         users: [],
         sessions: [],
         revokedTokens: [],
+        adminTokenVersion: 1,
+        loginAttempts: {},
         maintenance: { enabled: false, message: 'Hệ thống đang bảo trì nâng cấp, vui lòng quay lại sau ít phút.', updatedAt: null },
         analytics: { home: 0, customer: 0, profitCalculator: 0, quickReply: 0, vietqrCard: 0, previews: 0 },
         logs: [{ at: new Date().toISOString(), event: 'SYSTEM_BOOT', detail: 'Survival store initialized' }],
@@ -127,6 +129,8 @@ function createStore(dataDir) {
     if (!Array.isArray(parsed.users)) parsed.users = [];
     if (!Array.isArray(parsed.sessions)) parsed.sessions = [];
     if (!Array.isArray(parsed.revokedTokens)) parsed.revokedTokens = [];
+    if (!Number.isFinite(parsed.adminTokenVersion)) parsed.adminTokenVersion = 1;
+    if (!parsed.loginAttempts || typeof parsed.loginAttempts !== 'object') parsed.loginAttempts = {};
     if (!parsed.maintenance || typeof parsed.maintenance !== 'object') {
       parsed.maintenance = { enabled: false, message: 'Hệ thống đang bảo trì nâng cấp, vui lòng quay lại sau ít phút.', updatedAt: null };
     }
@@ -396,6 +400,7 @@ function createStore(dataDir) {
       name: cleanName,
       email: cleanEmail,
       role: 'customer',
+      tokenVersion: 1,
       passwordSalt: salt,
       passwordHash: hash,
       createdAt: new Date().toISOString(),
@@ -408,7 +413,7 @@ function createStore(dataDir) {
     });
     state.logs = state.logs.slice(0, 100);
     writeState(state);
-    return { user: { id: user.id, name: user.name, email: user.email, role: user.role } };
+    return { user: { id: user.id, name: user.name, email: user.email, role: user.role, tokenVersion: 1 } };
   }
 
   function authenticateCustomer({ email, password }) {
@@ -419,7 +424,13 @@ function createStore(dataDir) {
     if (!user || !verifyPassword(password, user.passwordSalt, user.passwordHash)) {
       return null;
     }
-    return { id: user.id, name: user.name, email: user.email, role: user.role || 'customer' };
+    return {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role || 'customer',
+      tokenVersion: Number(user.tokenVersion || 1),
+    };
   }
 
   function createSession(user, ttlDays = 7) {
@@ -499,6 +510,7 @@ function createStore(dataDir) {
         name: cleanName,
         email: cleanEmail,
         role: 'customer',
+        tokenVersion: 1,
         provider,
         providerId: cleanProviderId,
         avatar: cleanAvatar,
@@ -518,9 +530,112 @@ function createStore(dataDir) {
       name: user.name,
       email: user.email,
       role: user.role || 'customer',
+      tokenVersion: Number(user.tokenVersion || 1),
       provider: user.provider || provider,
       avatar: user.avatar || '',
     };
+  }
+
+  function getUserTokenVersion(userId, role) {
+    const state = readState();
+    if (role === 'admin') return Number(state.adminTokenVersion || 1);
+    const u = state.users.find((x) => x.id === userId);
+    return u ? Number(u.tokenVersion || 1) : null;
+  }
+
+  function bumpTokenVersion(userId, role) {
+    const state = readState();
+    let nextVer = 1;
+    if (role === 'admin') {
+      nextVer = Number(state.adminTokenVersion || 1) + 1;
+      state.adminTokenVersion = nextVer;
+    } else {
+      const u = state.users.find((x) => x.id === userId);
+      if (!u) return null;
+      nextVer = Number(u.tokenVersion || 1) + 1;
+      u.tokenVersion = nextVer;
+    }
+    state.logs.unshift({
+      at: new Date().toISOString(),
+      event: 'AUTH_LOGOUT_ALL',
+      detail: `${userId} (${role}) invalidated prior sessions (v${nextVer})`,
+    });
+    state.logs = state.logs.slice(0, 100);
+    writeState(state);
+    return nextVer;
+  }
+
+  function changeCustomerPassword({ userId, currentPassword, newPassword }) {
+    const rawNew = String(newPassword || '');
+    if (rawNew.length < 6) {
+      return { error: 'Mật khẩu mới phải có ít nhất 6 ký tự.' };
+    }
+    const state = readState();
+    const user = state.users.find((x) => x.id === userId);
+    if (!user) return { error: 'Không tìm thấy tài khoản.' };
+    if (user.passwordHash && !verifyPassword(currentPassword, user.passwordSalt, user.passwordHash)) {
+      return { error: 'Mật khẩu hiện tại không đúng.' };
+    }
+    const { salt, hash } = hashPassword(rawNew);
+    user.passwordSalt = salt;
+    user.passwordHash = hash;
+    user.tokenVersion = Number(user.tokenVersion || 1) + 1;
+    state.logs.unshift({
+      at: new Date().toISOString(),
+      event: 'PASSWORD_CHANGED',
+      detail: `${user.id} (${user.email})`,
+    });
+    state.logs = state.logs.slice(0, 100);
+    writeState(state);
+    return {
+      ok: true,
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role || 'customer',
+        provider: user.provider || 'local',
+        tokenVersion: user.tokenVersion,
+      },
+    };
+  }
+
+  function checkLoginRateLimit(identifier) {
+    const key = sanitizeText(identifier, 120).toLowerCase();
+    if (!key) return { allowed: true };
+    const state = readState();
+    const rec = state.loginAttempts[key];
+    if (!rec) return { allowed: true };
+    const now = Date.now();
+    if (rec.lockedUntil && rec.lockedUntil > now) {
+      return { allowed: false, retryAfterSec: Math.ceil((rec.lockedUntil - now) / 1000) };
+    }
+    return { allowed: true };
+  }
+
+  function recordLoginFailure(identifier) {
+    const key = sanitizeText(identifier, 120).toLowerCase();
+    if (!key) return;
+    const state = readState();
+    const now = Date.now();
+    const windowMs = 15 * 60 * 1000;
+    const prev = state.loginAttempts[key];
+    const inWindow = prev && prev.firstAt && now - prev.firstAt <= windowMs;
+    const count = inWindow ? Number(prev.count || 0) + 1 : 1;
+    const firstAt = inWindow ? prev.firstAt : now;
+    const lockedUntil = count >= 5 ? now + 5 * 60 * 1000 : 0;
+    state.loginAttempts[key] = { count, firstAt, lockedUntil };
+    writeState(state);
+  }
+
+  function clearLoginFailures(identifier) {
+    const key = sanitizeText(identifier, 120).toLowerCase();
+    if (!key) return;
+    const state = readState();
+    if (state.loginAttempts[key]) {
+      delete state.loginAttempts[key];
+      writeState(state);
+    }
   }
 
   function getMaintenance() {
@@ -574,6 +689,12 @@ function createStore(dataDir) {
     revokeJwt,
     isJwtRevoked,
     upsertOAuthUser,
+    getUserTokenVersion,
+    bumpTokenVersion,
+    changeCustomerPassword,
+    checkLoginRateLimit,
+    recordLoginFailure,
+    clearLoginFailures,
     getMaintenance,
     setMaintenance,
   };

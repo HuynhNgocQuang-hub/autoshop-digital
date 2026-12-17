@@ -269,6 +269,8 @@ function defaultState() {
     expenses: [],
     users: [],
     revokedTokens: [],
+    adminTokenVersion: 1,
+    loginAttempts: {},
     maintenance: { enabled: false, message: 'Hệ thống đang bảo trì nâng cấp, vui lòng quay lại sau ít phút.', updatedAt: null },
     analytics: { home: 0, customer: 0, profitCalculator: 0, quickReply: 0, vietqrCard: 0, previews: 0 },
     logs: [{ at: new Date().toISOString(), event: 'SYSTEM_BOOT', detail: 'Cloudflare Workers store initialized' }],
@@ -288,6 +290,8 @@ async function readState(db) {
   if (!Array.isArray(parsed.expenses)) parsed.expenses = [];
   if (!Array.isArray(parsed.users)) parsed.users = [];
   if (!Array.isArray(parsed.revokedTokens)) parsed.revokedTokens = [];
+  if (!Number.isFinite(parsed.adminTokenVersion)) parsed.adminTokenVersion = 1;
+  if (!parsed.loginAttempts || typeof parsed.loginAttempts !== 'object') parsed.loginAttempts = {};
   if (!Array.isArray(parsed.logs)) parsed.logs = [];
   if (!parsed.maintenance || typeof parsed.maintenance !== 'object') parsed.maintenance = defaultState().maintenance;
   parsed.analytics = { home: 0, customer: 0, profitCalculator: 0, quickReply: 0, vietqrCard: 0, previews: 0, ...(parsed.analytics || {}) };
@@ -398,14 +402,30 @@ export default {
       const rawJwt = bearer ? bearer[1].trim() : cookies.autoshop_jwt || '';
       const jwtPayload = rawJwt ? await verifyJwt(rawJwt, cfg.jwtSecret) : null;
       const isRevoked = jwtPayload && state.revokedTokens.some((t) => t.jti === jwtPayload.jti);
-      const authUser = jwtPayload && !isRevoked ? { id: jwtPayload.sub, name: jwtPayload.name, email: jwtPayload.email, role: jwtPayload.role, provider: jwtPayload.provider || 'local', jti: jwtPayload.jti, exp: jwtPayload.exp } : null;
+      const getTokenVer = (uid, role) => {
+        if (role === 'admin') return Number(state.adminTokenVersion || 1);
+        const found = state.users.find((x) => x.id === uid);
+        return found ? Number(found.tokenVersion || 1) : null;
+      };
+      const curTv = jwtPayload ? getTokenVer(jwtPayload.sub, jwtPayload.role) : null;
+      const tvMatch = jwtPayload && curTv !== null && Number(jwtPayload.tv || 1) === Number(curTv);
+      const authUser = jwtPayload && tvMatch && !isRevoked ? { id: jwtPayload.sub, name: jwtPayload.name, email: jwtPayload.email, role: jwtPayload.role, provider: jwtPayload.provider || 'local', tokenVersion: Number(jwtPayload.tv || 1), jti: jwtPayload.jti, exp: jwtPayload.exp } : null;
       const googleEnabled = Boolean(cfg.googleClientId && cfg.googleClientSecret);
 
-      const issueJwt = (u) => signJwt({ sub: u.id, name: u.name, email: u.email, role: u.role, provider: u.provider || 'local' }, cfg.jwtSecret, 7 * 86400);
+      const issueJwt = (u, ttlSec = 7 * 86400) => signJwt({ sub: u.id, name: u.name, email: u.email, role: u.role, provider: u.provider || 'local', tv: Number(u.tokenVersion || 1) }, cfg.jwtSecret, ttlSec);
+      const pushRevoked = (jti, expSec) => {
+        if (!jti) return;
+        const nowSec = Math.floor(Date.now() / 1000);
+        state.revokedTokens = state.revokedTokens.filter((t) => Number(t.exp || 0) > nowSec);
+        if (!state.revokedTokens.some((t) => t.jti === jti)) {
+          state.revokedTokens.unshift({ jti, exp: Number(expSec || nowSec + 86400) });
+          state.revokedTokens = state.revokedTokens.slice(0, 500);
+        }
+      };
 
       if (method === 'GET' && pathname === '/api/auth/me') {
         if (!authUser) return jsonRes(200, { authenticated: false, user: null, authType: 'JWT', googleEnabled });
-        return jsonRes(200, { authenticated: true, authType: 'JWT', googleEnabled, user: { id: authUser.id, name: authUser.name, email: authUser.email, role: authUser.role, provider: authUser.provider }, dashboardUrl: authUser.role === 'admin' ? '/admin' : '/customer' });
+        return jsonRes(200, { authenticated: true, authType: 'JWT', googleEnabled, expiresAt: new Date(authUser.exp * 1000).toISOString(), user: { id: authUser.id, name: authUser.name, email: authUser.email, role: authUser.role, provider: authUser.provider }, dashboardUrl: authUser.role === 'admin' ? '/admin' : '/customer' });
       }
 
       if (method === 'POST' && pathname === '/api/auth/register') {
@@ -417,11 +437,11 @@ export default {
         if (pw.length < 6) return jsonRes(400, { error: 'Mật khẩu phải có ít nhất 6 ký tự.' });
         if (state.users.some((u) => u.email === email)) return jsonRes(400, { error: 'Email này đã được đăng ký.' });
         const { salt, hash } = await hashPassword(pw);
-        const user = { id: 'USR-' + randHex(4).toUpperCase(), name: sanitizeText(body.name, 80) || email.split('@')[0], email, role: 'customer', provider: 'local', passwordSalt: salt, passwordHash: hash, createdAt: new Date().toISOString() };
+        const user = { id: 'USR-' + randHex(4).toUpperCase(), name: sanitizeText(body.name, 80) || email.split('@')[0], email, role: 'customer', tokenVersion: 1, provider: 'local', passwordSalt: salt, passwordHash: hash, createdAt: new Date().toISOString() };
         state.users.unshift(user);
         state.logs.unshift({ at: new Date().toISOString(), event: 'USER_REGISTERED', detail: `${user.id} (${email})` });
         await writeState(env.SHOP_DB, state);
-        const pub = { id: user.id, name: user.name, email: user.email, role: user.role, provider: 'local' };
+        const pub = { id: user.id, name: user.name, email: user.email, role: user.role, provider: 'local', tokenVersion: 1 };
         const token = await issueJwt(pub);
         return jsonRes(201, { ok: true, user: pub, accessToken: token, tokenType: 'Bearer', redirectTo: '/customer' }, { 'Set-Cookie': makeCookie('autoshop_jwt', token, request, 7 * 86400) });
       }
@@ -431,37 +451,86 @@ export default {
         const id = String(body.identifier || body.email || '').trim().toLowerCase();
         const pw = String(body.password || '');
         if (!id || !pw) return jsonRes(400, { error: 'Vui lòng nhập tài khoản và mật khẩu.' });
+        const now = Date.now();
+        const rec = state.loginAttempts[id];
+        if (rec && rec.lockedUntil && rec.lockedUntil > now) {
+          const retryAfterSec = Math.ceil((rec.lockedUntil - now) / 1000);
+          return jsonRes(429, { error: `Bạn đã nhập sai quá nhiều lần. Vui lòng thử lại sau ${retryAfterSec} giây.`, retryAfterSec }, { 'Retry-After': String(retryAfterSec) });
+        }
+        const ttlSec = body.rememberMe === true ? 30 * 86400 : body.rememberMe === false ? 86400 : 7 * 86400;
+        const recordFail = async () => {
+          const prev = state.loginAttempts[id];
+          const inWin = prev && prev.firstAt && now - prev.firstAt <= 15 * 60 * 1000;
+          const count = inWin ? Number(prev.count || 0) + 1 : 1;
+          state.loginAttempts[id] = { count, firstAt: inWin ? prev.firstAt : now, lockedUntil: count >= 5 ? now + 5 * 60 * 1000 : 0 };
+          await writeState(env.SHOP_DB, state);
+        };
         const adminPass = String(cfg.adminPassword || cfg.adminToken);
         if (adminPass && (id === cfg.adminUsername.toLowerCase() || id === 'admin@autoshop.local') && safeEqual(pw, adminPass)) {
-          const adminUser = { id: 'ADMIN', name: 'Quản trị viên', email: cfg.adminUsername, role: 'admin', provider: 'local' };
-          const token = await issueJwt(adminUser);
-          return jsonRes(200, { ok: true, user: adminUser, accessToken: token, tokenType: 'Bearer', redirectTo: safeNextPath(body.next, '/admin') }, { 'Set-Cookie': makeCookie('autoshop_jwt', token, request, 7 * 86400) });
+          if (state.loginAttempts[id]) { delete state.loginAttempts[id]; await writeState(env.SHOP_DB, state); }
+          const adminUser = { id: 'ADMIN', name: 'Quản trị viên', email: cfg.adminUsername, role: 'admin', provider: 'local', tokenVersion: Number(state.adminTokenVersion || 1) };
+          const token = await issueJwt(adminUser, ttlSec);
+          return jsonRes(200, { ok: true, user: adminUser, accessToken: token, tokenType: 'Bearer', redirectTo: safeNextPath(body.next, '/admin') }, { 'Set-Cookie': makeCookie('autoshop_jwt', token, request, ttlSec) });
         }
         const u = state.users.find((x) => x.email === id);
-        if (!u || !(await verifyPassword(pw, u.passwordSalt, u.passwordHash))) return jsonRes(401, { error: 'Sai tài khoản hoặc mật khẩu.' });
-        const pub = { id: u.id, name: u.name, email: u.email, role: u.role || 'customer', provider: u.provider || 'local' };
-        const token = await issueJwt(pub);
-        return jsonRes(200, { ok: true, user: pub, accessToken: token, tokenType: 'Bearer', redirectTo: safeNextPath(body.next, '/customer') }, { 'Set-Cookie': makeCookie('autoshop_jwt', token, request, 7 * 86400) });
+        if (!u || !(await verifyPassword(pw, u.passwordSalt, u.passwordHash))) {
+          await recordFail();
+          return jsonRes(401, { error: 'Sai tài khoản hoặc mật khẩu.' });
+        }
+        if (state.loginAttempts[id]) { delete state.loginAttempts[id]; await writeState(env.SHOP_DB, state); }
+        const pub = { id: u.id, name: u.name, email: u.email, role: u.role || 'customer', provider: u.provider || 'local', tokenVersion: Number(u.tokenVersion || 1) };
+        const token = await issueJwt(pub, ttlSec);
+        return jsonRes(200, { ok: true, user: pub, accessToken: token, tokenType: 'Bearer', redirectTo: safeNextPath(body.next, '/customer') }, { 'Set-Cookie': makeCookie('autoshop_jwt', token, request, ttlSec) });
+      }
+
+      if (method === 'POST' && pathname === '/api/auth/refresh') {
+        if (!authUser) return jsonRes(401, { error: 'Chưa đăng nhập.' });
+        pushRevoked(authUser.jti, authUser.exp);
+        await writeState(env.SHOP_DB, state);
+        const ttlSec = 7 * 86400;
+        const token = await issueJwt(authUser, ttlSec);
+        return jsonRes(200, { ok: true, accessToken: token, tokenType: 'Bearer', expiresAt: new Date(Date.now() + ttlSec * 1000).toISOString() }, { 'Set-Cookie': makeCookie('autoshop_jwt', token, request, ttlSec) });
       }
 
       if (method === 'POST' && pathname === '/api/auth/logout') {
-        if (authUser && authUser.jti) {
-          const nowSec = Math.floor(Date.now() / 1000);
-          state.revokedTokens = state.revokedTokens.filter((t) => Number(t.exp || 0) > nowSec);
-          state.revokedTokens.unshift({ jti: authUser.jti, exp: authUser.exp });
-          state.revokedTokens = state.revokedTokens.slice(0, 500);
-          await writeState(env.SHOP_DB, state);
-        }
+        if (authUser && authUser.jti) { pushRevoked(authUser.jti, authUser.exp); await writeState(env.SHOP_DB, state); }
         return jsonRes(200, { ok: true, redirectTo: '/login?logged_out=1' }, { 'Set-Cookie': [makeCookie('autoshop_jwt', '', request, 0), makeCookie('autoshop_sid', '', request, 0)] });
       }
 
-      if (method === 'GET' && pathname === '/logout') {
-        if (authUser && authUser.jti) {
-          const nowSec = Math.floor(Date.now() / 1000);
-          state.revokedTokens = state.revokedTokens.filter((t) => Number(t.exp || 0) > nowSec);
-          state.revokedTokens.unshift({ jti: authUser.jti, exp: authUser.exp });
+      if (method === 'POST' && pathname === '/api/auth/logout-all') {
+        if (authUser) {
+          pushRevoked(authUser.jti, authUser.exp);
+          if (authUser.role === 'admin') state.adminTokenVersion = Number(state.adminTokenVersion || 1) + 1;
+          else { const u = state.users.find((x) => x.id === authUser.id); if (u) u.tokenVersion = Number(u.tokenVersion || 1) + 1; }
+          state.logs.unshift({ at: new Date().toISOString(), event: 'AUTH_LOGOUT_ALL', detail: `${authUser.id} (${authUser.role})` });
           await writeState(env.SHOP_DB, state);
         }
+        return jsonRes(200, { ok: true, redirectTo: '/login?logged_out=all' }, { 'Set-Cookie': [makeCookie('autoshop_jwt', '', request, 0), makeCookie('autoshop_sid', '', request, 0)] });
+      }
+
+      if (method === 'POST' && pathname === '/api/auth/change-password') {
+        if (!authUser || authUser.role !== 'customer') return jsonRes(401, { error: 'Vui lòng đăng nhập tài khoản khách hàng.' });
+        const body = await request.json().catch(() => ({}));
+        const rawNew = String(body.newPassword || '');
+        if (rawNew.length < 6) return jsonRes(400, { error: 'Mật khẩu mới phải có ít nhất 6 ký tự.' });
+        const u = state.users.find((x) => x.id === authUser.id);
+        if (!u) return jsonRes(400, { error: 'Không tìm thấy tài khoản.' });
+        if (u.passwordHash && !(await verifyPassword(body.currentPassword, u.passwordSalt, u.passwordHash))) {
+          return jsonRes(400, { error: 'Mật khẩu hiện tại không đúng.' });
+        }
+        const { salt, hash } = await hashPassword(rawNew);
+        u.passwordSalt = salt;
+        u.passwordHash = hash;
+        u.tokenVersion = Number(u.tokenVersion || 1) + 1;
+        pushRevoked(authUser.jti, authUser.exp);
+        state.logs.unshift({ at: new Date().toISOString(), event: 'PASSWORD_CHANGED', detail: `${u.id} (${u.email})` });
+        await writeState(env.SHOP_DB, state);
+        const token = await issueJwt({ id: u.id, name: u.name, email: u.email, role: u.role || 'customer', provider: u.provider || 'local', tokenVersion: u.tokenVersion });
+        return jsonRes(200, { ok: true, message: 'Đổi mật khẩu thành công. Các thiết bị khác đã được đăng xuất.', accessToken: token }, { 'Set-Cookie': makeCookie('autoshop_jwt', token, request, 7 * 86400) });
+      }
+
+      if (method === 'GET' && pathname === '/logout') {
+        if (authUser && authUser.jti) { pushRevoked(authUser.jti, authUser.exp); await writeState(env.SHOP_DB, state); }
         return redirectRes('/login?logged_out=1', [makeCookie('autoshop_jwt', '', request, 0), makeCookie('autoshop_sid', '', request, 0)]);
       }
 
@@ -499,13 +568,13 @@ export default {
             u.providerId = sanitizeText(profile.sub, 120);
             if (!u.name && profile.name) u.name = sanitizeText(profile.name, 80);
           } else {
-            u = { id: 'USR-' + randHex(4).toUpperCase(), name: sanitizeText(profile.name, 80) || email.split('@')[0], email, role: 'customer', provider: 'google', providerId: sanitizeText(profile.sub, 120), createdAt: new Date().toISOString() };
+            u = { id: 'USR-' + randHex(4).toUpperCase(), name: sanitizeText(profile.name, 80) || email.split('@')[0], email, role: 'customer', tokenVersion: 1, provider: 'google', providerId: sanitizeText(profile.sub, 120), createdAt: new Date().toISOString() };
             state.users.unshift(u);
           }
           state.logs.unshift({ at: new Date().toISOString(), event: 'USER_OAUTH_LOGIN', detail: `${u.id} (${email}) via google` });
           await writeState(env.SHOP_DB, state);
           const role = cfg.googleAdminEmails.includes(email) ? 'admin' : (u.role || 'customer');
-          const token = await issueJwt({ id: u.id, name: u.name, email, role, provider: 'google' });
+          const token = await issueJwt({ id: u.id, name: u.name, email, role, provider: 'google', tokenVersion: role === 'admin' ? Number(state.adminTokenVersion || 1) : Number(u.tokenVersion || 1) });
           return redirectRes(safeNextPath(stateData.next, role === 'admin' ? '/admin' : '/customer'), [makeCookie('autoshop_jwt', token, request, 7 * 86400), makeCookie('autoshop_oauth_state', '', request, 0)]);
         } catch {
           return redirectRes('/login?error=google_failed', [makeCookie('autoshop_oauth_state', '', request, 0)]);

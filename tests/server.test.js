@@ -283,9 +283,70 @@ test('AutoShop end-to-end survival flow', async (t) => {
   const rightCustLogin = await fetch(`${baseUrl}/api/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ identifier: 'newbuyer@example.com', password: 'secret123' }),
+    body: JSON.stringify({ identifier: 'newbuyer@example.com', password: 'secret123', rememberMe: true }),
   });
   assert.equal(rightCustLogin.status, 200);
+  const { accessToken: custTok1 } = await rightCustLogin.json();
+
+  // Refresh JWT issues a new token and invalidates old token
+  const refreshRes = await fetch(`${baseUrl}/api/auth/refresh`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${custTok1}` },
+  });
+  assert.equal(refreshRes.status, 200);
+  const { accessToken: custTok2 } = await refreshRes.json();
+  assert.ok(custTok2 && custTok2 !== custTok1);
+  assert.equal((await (await fetch(`${baseUrl}/api/auth/me`, { headers: { Authorization: `Bearer ${custTok1}` } })).json()).authenticated, false);
+  assert.equal((await (await fetch(`${baseUrl}/api/auth/me`, { headers: { Authorization: `Bearer ${custTok2}` } })).json()).authenticated, true);
+
+  // Concurrent session + Change password bumps tokenVersion & logs out prior sessions
+  const secondLoginRes = await fetch(`${baseUrl}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: 'newbuyer@example.com', password: 'secret123' }),
+  });
+  const { accessToken: concurrentTok } = await secondLoginRes.json();
+
+  const badChgPw = await fetch(`${baseUrl}/api/auth/change-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${custTok2}` },
+    body: JSON.stringify({ currentPassword: 'wrong', newPassword: 'newsecret456' }),
+  });
+  assert.equal(badChgPw.status, 400);
+
+  const okChgPw = await fetch(`${baseUrl}/api/auth/change-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${custTok2}` },
+    body: JSON.stringify({ currentPassword: 'secret123', newPassword: 'newsecret456' }),
+  });
+  assert.equal(okChgPw.status, 200);
+  const { accessToken: custTok3 } = await okChgPw.json();
+  assert.equal((await (await fetch(`${baseUrl}/api/auth/me`, { headers: { Authorization: `Bearer ${concurrentTok}` } })).json()).authenticated, false);
+  assert.equal((await (await fetch(`${baseUrl}/api/auth/me`, { headers: { Authorization: `Bearer ${custTok3}` } })).json()).authenticated, true);
+
+  // Logout-all invalidates all sessions for that user
+  const logoutAllRes = await fetch(`${baseUrl}/api/auth/logout-all`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${custTok3}` },
+  });
+  assert.equal(logoutAllRes.status, 200);
+  assert.equal((await (await fetch(`${baseUrl}/api/auth/me`, { headers: { Authorization: `Bearer ${custTok3}` } })).json()).authenticated, false);
+
+  // Brute-force lockout after 5 failures returns 429
+  for (let i = 0; i < 5; i++) {
+    const f = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identifier: 'locktest@example.com', password: 'bad' }),
+    });
+    assert.equal(f.status, 401);
+  }
+  const lockedRes = await fetch(`${baseUrl}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: 'locktest@example.com', password: 'bad' }),
+  });
+  assert.equal(lockedRes.status, 429);
 
   const adminLoginRes = await fetch(`${baseUrl}/api/auth/login`, {
     method: 'POST',

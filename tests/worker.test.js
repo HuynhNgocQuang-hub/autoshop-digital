@@ -160,6 +160,37 @@ test('Cloudflare Worker serves storefront, JWT + Google OAuth2 auth, payments, z
   });
   assert.equal((await call('/')).status, 200);
 
+  // Refresh, Change-password (Google user sets initial password), Logout-all, and Rate Limit
+  const refRes = await call('/api/auth/refresh', { method: 'POST', headers: { cookie: custJwtCookie } });
+  assert.equal(refRes.status, 200);
+  const { accessToken: refreshedCustJwt } = await refRes.json();
+
+  const chgPw = await call('/api/auth/change-password', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${refreshedCustJwt}` },
+    body: JSON.stringify({ newPassword: 'workerpass99' }),
+  });
+  assert.equal(chgPw.status, 200);
+  const { accessToken: updatedCustJwt } = await chgPw.json();
+  assert.equal((await (await call('/api/auth/me', { headers: { Authorization: `Bearer ${refreshedCustJwt}` } })).json()).authenticated, false);
+
+  const logoutAll = await call('/api/auth/logout-all', { method: 'POST', headers: { Authorization: `Bearer ${updatedCustJwt}` } });
+  assert.equal(logoutAll.status, 200);
+  assert.equal((await (await call('/api/auth/me', { headers: { Authorization: `Bearer ${updatedCustJwt}` } })).json()).authenticated, false);
+
+  for (let i = 0; i < 5; i++) {
+    assert.equal((await call('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identifier: 'brute@example.com', password: 'wrong' }),
+    })).status, 401);
+  }
+  assert.equal((await call('/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: 'brute@example.com', password: 'wrong' }),
+  })).status, 429);
+
   // Logout revokes JWT
   await call('/api/auth/logout', { method: 'POST', headers: { Authorization: `Bearer ${adminJwt}` } });
   const meAfter = await (await call('/api/auth/me', { headers: { Authorization: `Bearer ${adminJwt}` } })).json();
