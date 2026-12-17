@@ -76,15 +76,23 @@
         </div>
         <div class="cta">
           💡 Muốn <strong>tự động lưu sổ đơn, tính lãi ròng &amp; xuất hóa đơn CSV</strong> ngay khi tạo mã?
-          <br><a href="/?promo=LAUNCH20">Xem bộ VietQR POS Mini (-20% với mã LAUNCH20) →</a>
+          <br><a href="/?product=vietqr-pos-kit&promo=LAUNCH20">Xem bộ VietQR POS Mini (chỉ 47.200đ với mã LAUNCH20) →</a>
         </div>
       </div>
     </div>
   </div>
 
   <script>
+    const CFG_KEY = 'autoshop_qr_card_cfg_v1';
     const fmt = (n) => Number(n || 0).toLocaleString('vi-VN') + ' đ';
     let currentQrUrl = '';
+
+    (function loadCfg() {
+      const cfg = JSON.parse(localStorage.getItem(CFG_KEY) || '{}');
+      if (cfg.bank) document.getElementById('bank').value = cfg.bank;
+      if (cfg.acc) document.getElementById('acc').value = cfg.acc;
+      if (cfg.name) document.getElementById('accName').value = cfg.name;
+    })();
 
     function renderQR() {
       const bank = document.getElementById('bank').value;
@@ -92,6 +100,7 @@
       const name = document.getElementById('accName').value.trim();
       const amount = Number(document.getElementById('amount').value || 0);
       const note = document.getElementById('note').value.trim();
+      localStorage.setItem(CFG_KEY, JSON.stringify({ bank, acc, name }));
 
       const params = new URLSearchParams();
       if (amount > 0) params.set('amount', String(amount));
