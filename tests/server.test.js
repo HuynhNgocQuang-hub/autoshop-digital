@@ -199,8 +199,10 @@ test('AutoShop end-to-end survival flow', async (t) => {
   // 12. AI Sales Prompts Pack preview & catalog count
   const promptsPreview = await fetch(`${baseUrl}/preview/ai-sales-prompts-pack`);
   assert.equal(promptsPreview.status, 200);
+  const invPreview = await fetch(`${baseUrl}/preview/inventory-tracker-kit`);
+  assert.equal(invPreview.status, 200);
   const catalogData = await (await fetch(`${baseUrl}/api/products`)).json();
-  assert.equal(catalogData.products.length, 5);
+  assert.equal(catalogData.products.length, 6);
 
   const maint = runMaintenance({ dataDir: tempData, bankAccount: '0123456789' });
   assert.ok(fs.existsSync(maint.backupPath));

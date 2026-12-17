@@ -17,6 +17,7 @@ test('all storefront and product HTML pages have valid inline JavaScript syntax'
     'products/vietqr-pos-kit/index.html',
     'products/mini-storefront-template/index.html',
     'products/ai-sales-prompts-pack/prompt-studio.html',
+    'products/inventory-tracker-kit/index.html',
   ];
 
   for (const rel of htmlFiles) {

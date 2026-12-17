@@ -41,7 +41,8 @@ d:\Shop
 │   ├── vietqr-pos-kit/          # index.html (POS VietQR/MoMo offline) & README.md
 │   ├── shop-automation-pack/    # csv_to_invoices.py, profit_summary.py, sample_orders.csv, README.md
 │   ├── mini-storefront-template/ # index.html (tích hợp modal VietQR) & README.md
-│   └── ai-sales-prompts-pack/   # PROMPTS_30.md, prompt-studio.html & preview.html
+│   ├── ai-sales-prompts-pack/   # PROMPTS_30.md, prompt-studio.html & preview.html
+│   └── inventory-tracker-kit/   # index.html (quản lý kho offline) & README.md
 ├── public/                      # Giao diện web tĩnh
 │   ├── index.html               # Storefront bán hàng công khai (/) + nút xem Demo
 │   └── admin.html               # Bảng điều hành Treasury & Đơn hàng (/admin)
@@ -69,7 +70,8 @@ d:\Shop
 | `shop-automation-pack` | Shop Automation Pack (Python) | `89.000 đ` | `shop-automation-pack.zip` | Chuyển CSV đơn hàng thành hóa đơn HTML hàng loạt & báo cáo tổng hợp |
 | `mini-storefront-template` | BioShop — Mini Storefront Template | `49.000 đ` | `mini-storefront-template.zip` | Trang bán hàng Link-in-Bio Dark Mode, 1 file HTML duy nhất |
 | `ai-sales-prompts-pack` | Bộ 30+ Prompt AI Bán Hàng Thực Chiến | `39.000 đ` | `ai-sales-prompts-pack.zip` | 30 prompt ChatGPT/Gemini cho TikTok, Shopee SEO, Ads & chốt đơn |
-| `autoshop-combo-all` | Full Combo 4-in-1 (All-in-One) | `129.000 đ` | `autoshop-combo-all.zip` | Trọn bộ cả 4 sản phẩm số trên trong 1 gói (tiết kiệm 45% so với mua lẻ) |
+| `inventory-tracker-kit` | Sổ Quản Lý Kho & Nhập Hàng Offline | `49.000 đ` | `inventory-tracker-kit.zip` | Quản lý tồn kho theo SKU, cảnh báo sắp hết & xuất tồn kho CSV |
+| `autoshop-combo-all` | Full Combo 5-in-1 (All-in-One) | `129.000 đ` | `autoshop-combo-all.zip` | Trọn bộ cả 5 sản phẩm số trên trong 1 gói (tiết kiệm 55% so với mua lẻ) |
 
 ---
 

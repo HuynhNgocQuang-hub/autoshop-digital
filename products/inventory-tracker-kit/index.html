@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sổ Quản Lý Kho &amp; Nhập Hàng Offline — AutoShop Digital</title>
+  <style>
+    :root { --bg:#090d16; --card:#111827; --border:#1f2937; --text:#f9fafb; --muted:#9ca3af; --accent:#22c55e; --danger:#f87171; --warn:#fbbf24; }
+    * { box-sizing:border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--text); padding:20px; }
+    .wrap { max-width:1040px; margin:0 auto; display:grid; grid-template-columns:340px 1fr; gap:18px; }
+    @media (max-width:860px){ .wrap { grid-template-columns:1fr; } }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:18px; }
+    h1, h2 { margin:0 0 12px; font-size:1.15rem; }
+    label { display:block; font-size:0.82rem; color:var(--muted); margin:9px 0 4px; }
+    input { width:100%; padding:9px 11px; border-radius:8px; border:1px solid var(--border); background:#0b1220; color:var(--text); }
+    button { margin-top:12px; width:100%; padding:10px; border:none; border-radius:8px; background:var(--accent); color:#052e16; font-weight:800; cursor:pointer; }
+    button.sec { background:#1f2937; color:var(--text); border:1px solid var(--border); margin-top:8px; }
+    .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; margin-bottom:14px; }
+    .stat { background:#0b1220; border:1px solid var(--border); border-radius:10px; padding:11px; }
+    .stat small { color:var(--muted); display:block; font-size:0.78rem; }
+    .stat strong { font-size:1.1rem; color:var(--accent); }
+    table { width:100%; border-collapse:collapse; font-size:0.85rem; }
+    th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--border); }
+    .badge { padding:2px 8px; border-radius:99px; font-size:0.73rem; font-weight:700; }
+    .low { background:#7f1d1d; color:#fecaca; }
+    .ok { background:#14532d; color:#86efac; }
+    .qty-btn { width:auto; margin:0; padding:3px 8px; background:#1f2937; color:#f9fafb; border:1px solid var(--border); font-weight:700; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Nhập / Thêm Sản Phẩm Kho</h1>
+      <label>Mã SKU</label>
+      <input id="sku" placeholder="VD: AO-DEN-M" />
+      <label>Tên sản phẩm</label>
+      <input id="name" placeholder="VD: Áo thun basic đen size M" />
+      <label>Giá vốn nhập (VND)</label>
+      <input id="cost" type="number" min="0" step="1000" value="80000" />
+      <label>Giá bán dự kiến (VND)</label>
+      <input id="price" type="number" min="0" step="1000" value="159000" />
+      <label>Số lượng tồn kho</label>
+      <input id="qty" type="number" min="0" step="1" value="20" />
+      <label>Cảnh báo tồn thấp khi &le;</label>
+      <input id="minStock" type="number" min="0" step="1" value="5" />
+      <button onclick="addItem()">+ Thêm vào kho</button>
+      <button class="sec" onclick="exportCSV()">⬇ Xuất Tồn Kho CSV</button>
+    </div>
+
+    <div class="card">
+      <h2>Tổng Quan Tồn Kho (Lưu trong máy)</h2>
+      <div class="stats">
+        <div class="stat"><small>Số mã hàng (SKU)</small><strong id="sSku">0</strong></div>
+        <div class="stat"><small>Tổng số lượng tồn</small><strong id="sQty">0</strong></div>
+        <div class="stat"><small>Tổng vốn tồn kho</small><strong id="sCap" style="color:#38bdf8">0 đ</strong></div>
+        <div class="stat"><small>Cảnh báo sắp hết</small><strong id="sLow" style="color:#f87171">0</strong></div>
+      </div>
+      <input id="search" placeholder="Tìm theo mã SKU hoặc tên..." oninput="render()" style="margin-bottom:10px" />
+      <table>
+        <thead><tr><th>SKU</th><th>Sản phẩm</th><th>Nhập / Bán</th><th>Tồn kho</th><th>Trạng thái</th><th></th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const KEY = 'autoshop_inv_v1';
+    const fmt = (n) => Number(n || 0).toLocaleString('vi-VN') + ' đ';
+    const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    function getItems() { return JSON.parse(localStorage.getItem(KEY) || '[]'); }
+    function saveItems(list) { localStorage.setItem(KEY, JSON.stringify(list)); render(); }
+
+    function addItem() {
+      const sku = document.getElementById('sku').value.trim().toUpperCase() || ('SKU' + Date.now().toString().slice(-4));
+      const name = document.getElementById('name').value.trim();
+      const cost = Number(document.getElementById('cost').value || 0);
+      const price = Number(document.getElementById('price').value || 0);
+      const qty = Math.max(0, Number(document.getElementById('qty').value || 0));
+      const minStock = Math.max(0, Number(document.getElementById('minStock').value || 0));
+      if (!name) return alert('Nhập tên sản phẩm.');
+
+      const items = getItems();
+      const existing = items.find(i => i.sku === sku);
+      if (existing) {
+        existing.name = name;
+        existing.cost = cost;
+        existing.price = price;
+        existing.qty += qty;
+        existing.minStock = minStock;
+      } else {
+        items.unshift({ sku, name, cost, price, qty, minStock });
+      }
+      saveItems(items);
+      document.getElementById('sku').value = '';
+      document.getElementById('name').value = '';
+    }
+
+    function changeQty(idx, delta) {
+      const items = getItems();
+      if (!items[idx]) return;
+      items[idx].qty = Math.max(0, Number(items[idx].qty || 0) + delta);
+      saveItems(items);
+    }
+
+    function removeItem(idx) {
+      const items = getItems();
+      items.splice(idx, 1);
+      saveItems(items);
+    }
+
+    function render() {
+      const items = getItems();
+      const q = (document.getElementById('search')?.value || '').trim().toLowerCase();
+      const totalQty = items.reduce((s, i) => s + Number(i.qty || 0), 0);
+      const totalCap = items.reduce((s, i) => s + Number(i.qty || 0) * Number(i.cost || 0), 0);
+      const lowCount = items.filter(i => Number(i.qty || 0) <= Number(i.minStock || 0)).length;
+
+      document.getElementById('sSku').textContent = items.length;
+      document.getElementById('sQty').textContent = totalQty;
+      document.getElementById('sCap').textContent = fmt(totalCap);
+      document.getElementById('sLow').textContent = lowCount;
+
+      const filtered = items
+        .map((it, idx) => ({ it, idx }))
+        .filter(({ it }) => !q || it.sku.toLowerCase().includes(q) || it.name.toLowerCase().includes(q));
+
+      document.getElementById('tbody').innerHTML = filtered.length ? filtered.map(({ it, idx }) => {
+        const isLow = Number(it.qty || 0) <= Number(it.minStock || 0);
+        return `
+          <tr>
+            <td><code>${escHtml(it.sku)}</code></td>
+            <td>${escHtml(it.name)}</td>
+            <td>${fmt(it.cost)} / ${fmt(it.price)}</td>
+            <td>
+              <button class="qty-btn" onclick="changeQty(${idx}, -1)">-</button>
+              <strong style="margin:0 6px">${it.qty}</strong>
+              <button class="qty-btn" onclick="changeQty(${idx}, 1)">+</button>
+            </td>
+            <td><span class="badge ${isLow ? 'low' : 'ok'}">${isLow ? 'Sắp hết' : 'Đủ hàng'}</span></td>
+            <td><button class="qty-btn" onclick="removeItem(${idx})">✕</button></td>
+          </tr>
+        `;
+      }).join('') : '<tr><td colspan="6" style="color:#9ca3af">Chưa có sản phẩm trong kho.</td></tr>';
+    }
+
+    function exportCSV() {
+      const items = getItems();
+      const rows = [['SKU', 'Name', 'CostVND', 'PriceVND', 'StockQty', 'MinStock', 'CapitalVND'], ...items.map(i => [i.sku, i.name, i.cost, i.price, i.qty, i.minStock, Number(i.qty || 0) * Number(i.cost || 0)])];
+      const csv = rows.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = 'ton-kho.csv';
+      a.click();
+    }
+
+    render();
+  </script>
+</body>
+</html>
