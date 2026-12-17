@@ -52,14 +52,20 @@ d:\Shop
 │   ├── build_bundles.py         # Đóng gói thư mục products/* thành dist/bundles/*.zip
 │   ├── maintenance.js           # Tự build bundle thiếu, hết hạn đơn >24h, backup & xuất báo cáo
 │   ├── supervisor.js            # Tiến trình giám sát: tự khởi động lại server + bảo trì mỗi 15 phút
+│   ├── sync_worker_assets.js    # Đẩy HTML, preview và .zip lên Cloudflare KV cho Worker
 │   └── watchdog.js              # Kiểm tra sức khỏe server & tính sẵn sàng của bundle
 ├── src/
 │   ├── config.js                # Đọc .env và thiết lập cấu hình mặc định
+│   ├── jwt.js                   # Ký & xác thực HS256 JWT không phụ thuộc thư viện ngoài
 │   ├── payment_parser.js        # Chuẩn hóa payload webhook từ SePay, Casso, PayOS & Generic
 │   ├── store.js                 # Quản lý catalog, đơn hàng, chi phí, treasury và ghi file an toàn
 │   └── server.js                # HTTP server, REST API, VietQR URL builder, preview & download stream
+├── worker/
+│   ├── index.js                 # Phiên bản Cloudflare Workers 24/7 (D1 State + KV Assets + JWT + OAuth2)
+│   └── package.json             # Khai báo ESM module cho Worker
 └── tests/
-    └── server.test.js           # Test end-to-end (health -> order -> webhook -> zip download -> profit)
+    ├── server.test.js           # Test end-to-end (health -> order -> webhook -> zip download -> profit)
+    └── worker.test.js           # Test Cloudflare Worker với mock D1 + KV, JWT, Google OAuth2 & bảo trì
 ```
 
 ---

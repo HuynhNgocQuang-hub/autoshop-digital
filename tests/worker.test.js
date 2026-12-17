@@ -1,0 +1,167 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+const { collectAssetsPayload } = require('../scripts/sync_worker_assets');
+
+function createMockD1() {
+  const table = new Map();
+  return {
+    prepare(sql) {
+      let args = [];
+      return {
+        bind(...params) {
+          args = params;
+          return this;
+        },
+        async run() {
+          if (sql.startsWith('INSERT OR REPLACE')) {
+            table.set(args[0], args[1]);
+          }
+          return { success: true };
+        },
+        async first() {
+          if (sql.startsWith('SELECT v FROM app_state')) {
+            const v = table.get(args[0]);
+            return v ? { v } : null;
+          }
+          return null;
+        },
+      };
+    },
+  };
+}
+
+function createMockKv() {
+  const kv = new Map();
+  return {
+    async get(k) {
+      return kv.has(k) ? kv.get(k) : null;
+    },
+    async put(k, v) {
+      kv.set(k, v);
+    },
+  };
+}
+
+test('Cloudflare Worker serves storefront, JWT + Google OAuth2 auth, payments, zip downloads, and maintenance toggle', async () => {
+  const workerMod = await import(pathToFileURL(path.resolve(__dirname, '..', 'worker', 'index.js')).href);
+  const worker = workerMod.default;
+
+  const env = {
+    SHOP_DB: createMockD1(),
+    SHOP_ASSETS_KV: createMockKv(),
+    SHOP_NAME: 'AutoShop Digital',
+    BANK_BIN: '971025',
+    BANK_LABEL: 'Ví điện tử MoMo',
+    BANK_ACCOUNT: '0899755721',
+    SUPPORT_ZALO: '0899755721',
+    WEBHOOK_SECRET: 'worker-webhook-secret',
+    ADMIN_TOKEN: 'worker-admin-token',
+    JWT_SECRET: 'worker-jwt-secret',
+    GOOGLE_CLIENT_ID: 'mock-client-id',
+    GOOGLE_CLIENT_SECRET: 'mock-client-secret',
+    __googleOAuthExchange: async () => ({
+      sub: 'g-999',
+      email: 'quang@gmail.com',
+      email_verified: true,
+      name: 'Quang Google',
+    }),
+  };
+
+  const call = (pathStr, init = {}) => worker.fetch(new Request(`https://shoptoolngocquang.workers.dev${pathStr}`, init), env);
+
+  // 1. Sync HTML, previews, and zip bundles into KV
+  const assets = collectAssetsPayload(path.resolve(__dirname, '..'));
+  const syncRes = await call('/api/admin/sync-assets', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-admin-token': 'worker-admin-token' },
+    body: JSON.stringify(assets),
+  });
+  assert.equal(syncRes.status, 200);
+  const syncJson = await syncRes.json();
+  assert.equal(syncJson.counts.bundles, 6);
+
+  // 2. Health & 3-page checks
+  const health = await (await call('/api/health')).json();
+  assert.equal(health.status, 'ALIVE');
+  assert.equal(health.runtime, 'cloudflare-workers');
+  assert.equal(health.bundlesReady, true);
+  assert.equal(health.bankConfigured, true);
+
+  const guestHtml = await (await call('/')).text();
+  assert.equal(guestHtml.includes('/admin'), false);
+  const customerHtml = await (await call('/customer')).text();
+  assert.equal(customerHtml.includes('/admin'), false);
+  const loginHtml = await (await call('/login')).text();
+  assert.equal(loginHtml.includes('/admin'), false);
+
+  // 3. Order -> SePay Webhook -> PK Zip Download
+  const order = await (await call('/api/orders', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ productId: 'vietqr-pos-kit', promoCode: 'LAUNCH20', customerEmail: 'quang@gmail.com' }),
+  })).json();
+  assert.equal(order.amountVnd, 47200);
+  assert.ok(order.vietqrUrl.includes('0899755721'));
+
+  const hook = await (await call('/api/webhook/payment', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-webhook-secret': 'worker-webhook-secret' },
+    body: JSON.stringify({ transferType: 'in', transferAmount: 47200, content: `MOMO ${order.orderCode}` }),
+  })).json();
+  assert.equal(hook.status, 'PAID');
+
+  const dlRes = await call(hook.downloadUrl);
+  assert.equal(dlRes.status, 200);
+  const dlBuf = Buffer.from(await dlRes.arrayBuffer());
+  assert.equal(dlBuf.slice(0, 2).toString(), 'PK');
+
+  // 4. Google OAuth2 callback issues JWT & Admin JWT maintenance toggle
+  const gStart = await call('/api/auth/google?next=/customer');
+  assert.equal(gStart.status, 302);
+  const stateParam = new URL(gStart.headers.get('location')).searchParams.get('state');
+  const stateCookie = (gStart.headers.get('set-cookie') || '').split(';')[0];
+
+  const gCb = await call(`/api/auth/google/callback?code=ok&state=${encodeURIComponent(stateParam)}`, {
+    headers: { cookie: stateCookie },
+  });
+  assert.equal(gCb.status, 302);
+  const rawSetCookies = gCb.headers.getSetCookie ? gCb.headers.getSetCookie() : [gCb.headers.get('set-cookie') || ''];
+  const custJwtCookie = rawSetCookies.find((c) => c.startsWith('autoshop_jwt=')).split(';')[0];
+  const meCust = await (await call('/api/auth/me', { headers: { cookie: custJwtCookie } })).json();
+  assert.equal(meCust.authenticated, true);
+  assert.equal(meCust.user.email, 'quang@gmail.com');
+
+  const adminLogin = await call('/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: 'admin', password: 'worker-admin-token' }),
+  });
+  assert.equal(adminLogin.status, 200);
+  const { accessToken: adminJwt } = await adminLogin.json();
+
+  const maintOn = await call('/api/admin/maintenance', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminJwt}` },
+    body: JSON.stringify({ enabled: true, message: 'Bảo trì Cloudflare Worker' }),
+  });
+  assert.equal(maintOn.status, 200);
+
+  const guestMaint = await call('/');
+  assert.equal(guestMaint.status, 503);
+  assert.ok((await guestMaint.text()).includes('Bảo trì Cloudflare Worker'));
+  assert.equal((await call('/', { headers: { Authorization: `Bearer ${adminJwt}` } })).status, 200);
+
+  await call('/api/admin/maintenance', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminJwt}` },
+    body: JSON.stringify({ enabled: false }),
+  });
+  assert.equal((await call('/')).status, 200);
+
+  // Logout revokes JWT
+  await call('/api/auth/logout', { method: 'POST', headers: { Authorization: `Bearer ${adminJwt}` } });
+  const meAfter = await (await call('/api/auth/me', { headers: { Authorization: `Bearer ${adminJwt}` } })).json();
+  assert.equal(meAfter.authenticated, false);
+});
