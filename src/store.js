@@ -118,6 +118,7 @@ function createStore(dataDir) {
         revokedTokens: [],
         adminTokenVersion: 1,
         loginAttempts: {},
+        oauth: { google: { clientId: '', clientSecret: '', redirectUri: '', adminEmails: [] } },
         maintenance: { enabled: false, message: 'Hệ thống đang bảo trì nâng cấp, vui lòng quay lại sau ít phút.', updatedAt: null },
         analytics: { home: 0, customer: 0, profitCalculator: 0, quickReply: 0, vietqrCard: 0, previews: 0 },
         logs: [{ at: new Date().toISOString(), event: 'SYSTEM_BOOT', detail: 'Survival store initialized' }],
@@ -131,6 +132,8 @@ function createStore(dataDir) {
     if (!Array.isArray(parsed.revokedTokens)) parsed.revokedTokens = [];
     if (!Number.isFinite(parsed.adminTokenVersion)) parsed.adminTokenVersion = 1;
     if (!parsed.loginAttempts || typeof parsed.loginAttempts !== 'object') parsed.loginAttempts = {};
+    if (!parsed.oauth || typeof parsed.oauth !== 'object') parsed.oauth = { google: { clientId: '', clientSecret: '', redirectUri: '', adminEmails: [] } };
+    if (!parsed.oauth.google || typeof parsed.oauth.google !== 'object') parsed.oauth.google = { clientId: '', clientSecret: '', redirectUri: '', adminEmails: [] };
     if (!parsed.maintenance || typeof parsed.maintenance !== 'object') {
       parsed.maintenance = { enabled: false, message: 'Hệ thống đang bảo trì nâng cấp, vui lòng quay lại sau ít phút.', updatedAt: null };
     }
@@ -370,6 +373,7 @@ function createStore(dataDir) {
       netProfitVnd,
       analytics: { ...analytics, totalVisits },
       maintenance: getMaintenance(),
+      googleOAuth: summarizeGoogleOAuth(state.oauth?.google),
       productBreakdown,
       orders: state.orders.slice(0, 50),
       expenses: state.expenses.slice(0, 50),
@@ -638,6 +642,69 @@ function createStore(dataDir) {
     }
   }
 
+  function summarizeGoogleOAuth(g) {
+    const x = g || {};
+    return {
+      configured: Boolean(x.clientId && x.clientSecret),
+      clientId: x.clientId || '',
+      hasClientSecret: Boolean(x.clientSecret),
+      redirectUri: x.redirectUri || '',
+      adminEmails: Array.isArray(x.adminEmails) ? x.adminEmails : [],
+    };
+  }
+
+  function getGoogleOAuthConfig() {
+    const state = readState();
+    const g = (state.oauth && state.oauth.google) || {};
+    return {
+      clientId: g.clientId || '',
+      clientSecret: g.clientSecret || '',
+      redirectUri: g.redirectUri || '',
+      adminEmails: Array.isArray(g.adminEmails) ? g.adminEmails : [],
+    };
+  }
+
+  function setGoogleOAuthConfig({ clientId, clientSecret, redirectUri, adminEmails }) {
+    const state = readState();
+    const prev = (state.oauth && state.oauth.google) || {};
+    const cleanId = clientId !== undefined ? sanitizeText(clientId, 200) : (prev.clientId || '');
+    const cleanSecret = clientSecret !== undefined && String(clientSecret).trim() !== ''
+      ? String(clientSecret).trim().slice(0, 200)
+      : (cleanId ? (prev.clientSecret || '') : '');
+    const cleanRedirect = redirectUri !== undefined ? sanitizeText(redirectUri, 300) : (prev.redirectUri || '');
+    const emailsArr = Array.isArray(adminEmails)
+      ? adminEmails
+      : String(adminEmails !== undefined ? adminEmails : (prev.adminEmails || []).join(',')).split(',');
+    const cleanEmails = emailsArr.map((s) => sanitizeText(s, 120).toLowerCase()).filter(Boolean);
+
+    state.oauth = state.oauth || {};
+    state.oauth.google = {
+      clientId: cleanId,
+      clientSecret: cleanSecret,
+      redirectUri: cleanRedirect,
+      adminEmails: cleanEmails,
+    };
+    state.logs.unshift({
+      at: new Date().toISOString(),
+      event: 'OAUTH_GOOGLE_UPDATED',
+      detail: cleanId ? `Google OAuth configured (${cleanId.slice(0, 16)}...)` : 'Google OAuth cleared',
+    });
+    state.logs = state.logs.slice(0, 100);
+    writeState(state);
+    return summarizeGoogleOAuth(state.oauth.google);
+  }
+
+  function logEvent(event, detail) {
+    const state = readState();
+    state.logs.unshift({
+      at: new Date().toISOString(),
+      event: sanitizeText(event, 60) || 'INFO',
+      detail: sanitizeText(detail, 240),
+    });
+    state.logs = state.logs.slice(0, 100);
+    writeState(state);
+  }
+
   function getMaintenance() {
     const state = readState();
     const m = state.maintenance || {};
@@ -695,6 +762,9 @@ function createStore(dataDir) {
     checkLoginRateLimit,
     recordLoginFailure,
     clearLoginFailures,
+    getGoogleOAuthConfig,
+    setGoogleOAuthConfig,
+    logEvent,
     getMaintenance,
     setMaintenance,
   };

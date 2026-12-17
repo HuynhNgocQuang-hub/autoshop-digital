@@ -77,6 +77,23 @@
     </div>
 
     <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+        <h2 style="margin:0;font-size:1.05rem">🔐 Cấu hình Đăng nhập Google (OAuth2 + PKCE)</h2>
+        <span id="googleOAuthBadge" class="badge">Đang kiểm tra...</span>
+      </div>
+      <div id="googleUrisInfo" style="font-size:0.82rem;color:#cbd5e1;line-height:1.7;margin-bottom:10px"></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:10px">
+        <input id="gClientId" placeholder="Google Client ID (...apps.googleusercontent.com)" />
+        <input id="gClientSecret" type="password" placeholder="Google Client Secret (để trống nếu giữ nguyên)" />
+        <input id="gAdminEmails" placeholder="Email Admin Google (tùy chọn, phân cách dấu phẩy)" />
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <button onclick="saveGoogleOAuth()">Lưu cấu hình Google OAuth2</button>
+        <span id="googleOAuthMsg" style="font-size:0.84rem;color:#9ca3af"></span>
+      </div>
+    </div>
+
+    <div class="card">
       <h2 style="margin-top:0;font-size:1.05rem">Ghi nhận chi phí (Domain / Server / API)</h2>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <input id="expTitle" placeholder="VD: Gia hạn domain .vn" style="flex:1;min-width:200px" />
@@ -225,6 +242,25 @@
         }
       }
       document.getElementById('rev').textContent = fmt(data.totalRevenueVnd);
+      const g = data.googleOAuth || {};
+      const gBadge = document.getElementById('googleOAuthBadge');
+      const gInfo = document.getElementById('googleUrisInfo');
+      if (gBadge && gInfo) {
+        const originUrl = location.origin;
+        const cbUrl = `${location.origin}/api/auth/google/callback`;
+        gBadge.textContent = g.configured ? '🟢 Đã kích hoạt Google OAuth2' : '🟡 Chưa cấu hình Client ID / Secret';
+        gBadge.style.background = g.configured ? '#14532d' : '#78350f';
+        gBadge.style.color = g.configured ? '#86efac' : '#fde68a';
+        gInfo.innerHTML = `
+          Origin (Google Cloud): <code>${escHtml(originUrl)}</code> <button type="button" onclick="navigator.clipboard?.writeText('${escHtml(originUrl)}')" style="padding:2px 8px;font-size:0.74rem;margin-left:4px;background:#1f2937;color:#f9fafb;border:1px solid var(--border)">Copy</button><br>
+          Redirect URI (Google Cloud): <code>${escHtml(cbUrl)}</code> <button type="button" onclick="navigator.clipboard?.writeText('${escHtml(cbUrl)}')" style="padding:2px 8px;font-size:0.74rem;margin-left:4px;background:#1f2937;color:#f9fafb;border:1px solid var(--border)">Copy</button>
+          ${g.hasClientSecret ? '<div style="color:#86efac;margin-top:4px">✓ Đã lưu Client Secret trên server.</div>' : ''}
+        `;
+        const idEl = document.getElementById('gClientId');
+        const admEl = document.getElementById('gAdminEmails');
+        if (idEl && !idEl.value && g.clientId) idEl.value = g.clientId;
+        if (admEl && !admEl.value && Array.isArray(g.adminEmails) && g.adminEmails.length) admEl.value = g.adminEmails.join(', ');
+      }
       document.getElementById('exp').textContent = fmt(data.totalExpensesVnd);
       document.getElementById('net').textContent = fmt(data.netProfitVnd);
       const conv = data.totalOrders > 0 ? ((data.paidOrdersCount / data.totalOrders) * 100).toFixed(1) : '0.0';
@@ -302,6 +338,30 @@
         headers: authHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ enabled: !maintEnabled, message })
       });
+      refresh();
+    }
+
+    async function saveGoogleOAuth() {
+      const msg = document.getElementById('googleOAuthMsg');
+      const clientId = document.getElementById('gClientId').value.trim();
+      const clientSecret = document.getElementById('gClientSecret').value.trim();
+      const adminEmails = document.getElementById('gAdminEmails').value.trim();
+      const res = await fetch('/api/admin/oauth-google', {
+        method: 'POST',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ clientId, clientSecret, adminEmails })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msg.style.color = '#f87171';
+        msg.textContent = data.error || 'Không thể lưu cấu hình.';
+        return;
+      }
+      document.getElementById('gClientSecret').value = '';
+      msg.style.color = '#86efac';
+      msg.textContent = data.googleOAuth?.configured
+        ? '✓ Đã kích hoạt Google OAuth2! Bấm thử ngay tại /login.'
+        : 'Đã lưu Client ID (cần thêm Client Secret để kích hoạt).';
       refresh();
     }
 

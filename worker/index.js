@@ -271,6 +271,7 @@ function defaultState() {
     revokedTokens: [],
     adminTokenVersion: 1,
     loginAttempts: {},
+    oauth: { google: { clientId: '', clientSecret: '', redirectUri: '', adminEmails: [] } },
     maintenance: { enabled: false, message: 'Hệ thống đang bảo trì nâng cấp, vui lòng quay lại sau ít phút.', updatedAt: null },
     analytics: { home: 0, customer: 0, profitCalculator: 0, quickReply: 0, vietqrCard: 0, previews: 0 },
     logs: [{ at: new Date().toISOString(), event: 'SYSTEM_BOOT', detail: 'Cloudflare Workers store initialized' }],
@@ -292,6 +293,8 @@ async function readState(db) {
   if (!Array.isArray(parsed.revokedTokens)) parsed.revokedTokens = [];
   if (!Number.isFinite(parsed.adminTokenVersion)) parsed.adminTokenVersion = 1;
   if (!parsed.loginAttempts || typeof parsed.loginAttempts !== 'object') parsed.loginAttempts = {};
+  if (!parsed.oauth || typeof parsed.oauth !== 'object') parsed.oauth = { google: { clientId: '', clientSecret: '', redirectUri: '', adminEmails: [] } };
+  if (!parsed.oauth.google || typeof parsed.oauth.google !== 'object') parsed.oauth.google = { clientId: '', clientSecret: '', redirectUri: '', adminEmails: [] };
   if (!Array.isArray(parsed.logs)) parsed.logs = [];
   if (!parsed.maintenance || typeof parsed.maintenance !== 'object') parsed.maintenance = defaultState().maintenance;
   parsed.analytics = { home: 0, customer: 0, profitCalculator: 0, quickReply: 0, vietqrCard: 0, previews: 0, ...(parsed.analytics || {}) };
@@ -352,11 +355,13 @@ function renderMaintenanceHtml(shopName, message, supportZalo) {
   return `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><title>${escHtml(shopName)} — Đang bảo trì</title></head><body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#090d16;color:#f9fafb;font-family:system-ui,-apple-system,sans-serif;padding:20px"><div style="max-width:480px;width:100%;background:#111827;border:1px solid #374151;border-radius:16px;padding:28px;text-align:center"><div style="font-size:2.2rem;margin-bottom:10px">🛠️</div><h1 style="margin:0 0 10px;font-size:1.35rem">${escHtml(shopName)} đang bảo trì</h1><p style="margin:0;color:#cbd5e1;line-height:1.6">${escHtml(message)}</p>${zalo}<div style="margin-top:16px"><a href="/login" style="color:#94a3b8;font-size:0.84rem;text-decoration:none">Đăng nhập tài khoản →</a></div></div></body></html>`;
 }
 
-async function exchangeGoogleCode({ code, clientId, clientSecret, redirectUri }) {
+async function exchangeGoogleCode({ code, codeVerifier, clientId, clientSecret, redirectUri }) {
+  const params = new URLSearchParams({ code, client_id: clientId, client_secret: clientSecret, redirect_uri: redirectUri, grant_type: 'authorization_code' });
+  if (codeVerifier) params.set('code_verifier', codeVerifier);
   const tRes = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ code, client_id: clientId, client_secret: clientSecret, redirect_uri: redirectUri, grant_type: 'authorization_code' }).toString(),
+    body: params.toString(),
   });
   const tData = await tRes.json();
   if (!tRes.ok || !tData.access_token) throw new Error('Google token exchange failed');
@@ -387,6 +392,15 @@ function getCfg(env) {
   };
 }
 
+function resolveGoogleOAuth(cfg, state) {
+  const saved = (state.oauth && state.oauth.google) || {};
+  const clientId = cfg.googleClientId || saved.clientId || '';
+  const clientSecret = cfg.googleClientSecret || saved.clientSecret || '';
+  const redirectUri = cfg.googleRedirectUri || saved.redirectUri || '';
+  const adminEmails = (cfg.googleAdminEmails && cfg.googleAdminEmails.length) ? cfg.googleAdminEmails : (Array.isArray(saved.adminEmails) ? saved.adminEmails : []);
+  return { configured: Boolean(clientId && clientSecret), clientId, clientSecret, hasClientSecret: Boolean(clientSecret), redirectUri, adminEmails };
+}
+
 export default {
   async fetch(request, env) {
     try {
@@ -410,7 +424,8 @@ export default {
       const curTv = jwtPayload ? getTokenVer(jwtPayload.sub, jwtPayload.role) : null;
       const tvMatch = jwtPayload && curTv !== null && Number(jwtPayload.tv || 1) === Number(curTv);
       const authUser = jwtPayload && tvMatch && !isRevoked ? { id: jwtPayload.sub, name: jwtPayload.name, email: jwtPayload.email, role: jwtPayload.role, provider: jwtPayload.provider || 'local', tokenVersion: Number(jwtPayload.tv || 1), jti: jwtPayload.jti, exp: jwtPayload.exp } : null;
-      const googleEnabled = Boolean(cfg.googleClientId && cfg.googleClientSecret);
+      const gCfg = resolveGoogleOAuth(cfg, state);
+      const googleEnabled = gCfg.configured;
 
       const issueJwt = (u, ttlSec = 7 * 86400) => signJwt({ sub: u.id, name: u.name, email: u.email, role: u.role, provider: u.provider || 'local', tv: Number(u.tokenVersion || 1) }, cfg.jwtSecret, ttlSec);
       const pushRevoked = (jti, expSec) => {
@@ -537,14 +552,22 @@ export default {
       if (method === 'GET' && pathname === '/api/auth/google') {
         if (!googleEnabled) return redirectRes('/login?error=google_not_configured');
         const nonce = randHex(16);
-        const stateJwt = await signJwt({ nonce, next: safeNextPath(url.searchParams.get('next'), '/customer') }, cfg.jwtSecret, 600);
-        const redirectUri = cfg.googleRedirectUri || `${url.origin}/api/auth/google/callback`;
+        const verifierBytes = new Uint8Array(32);
+        crypto.getRandomValues(verifierBytes);
+        const codeVerifier = b64uEncode(verifierBytes);
+        const digest = await crypto.subtle.digest('SHA-256', enc.encode(codeVerifier));
+        const codeChallenge = b64uEncode(new Uint8Array(digest));
+        const stateJwt = await signJwt({ nonce, codeVerifier, next: safeNextPath(url.searchParams.get('next'), '/customer') }, cfg.jwtSecret, 600);
+        const redirectUri = gCfg.redirectUri || `${url.origin}/api/auth/google/callback`;
         const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
-        authUrl.searchParams.set('client_id', cfg.googleClientId);
+        authUrl.searchParams.set('client_id', gCfg.clientId);
         authUrl.searchParams.set('redirect_uri', redirectUri);
         authUrl.searchParams.set('response_type', 'code');
         authUrl.searchParams.set('scope', 'openid email profile');
+        authUrl.searchParams.set('access_type', 'online');
         authUrl.searchParams.set('state', stateJwt);
+        authUrl.searchParams.set('code_challenge', codeChallenge);
+        authUrl.searchParams.set('code_challenge_method', 'S256');
         authUrl.searchParams.set('prompt', 'select_account');
         return redirectRes(authUrl.toString(), [makeCookie('autoshop_oauth_state', nonce, request, 600)]);
       }
@@ -557,9 +580,9 @@ export default {
           return redirectRes('/login?error=google_state_invalid', [makeCookie('autoshop_oauth_state', '', request, 0)]);
         }
         try {
-          const redirectUri = cfg.googleRedirectUri || `${url.origin}/api/auth/google/callback`;
+          const redirectUri = gCfg.redirectUri || `${url.origin}/api/auth/google/callback`;
           const fn = typeof env.__googleOAuthExchange === 'function' ? env.__googleOAuthExchange : exchangeGoogleCode;
-          const profile = await fn({ code, clientId: cfg.googleClientId, clientSecret: cfg.googleClientSecret, redirectUri });
+          const profile = await fn({ code, codeVerifier: stateData.codeVerifier || '', clientId: gCfg.clientId, clientSecret: gCfg.clientSecret, redirectUri });
           if (!profile || !profile.email || profile.email_verified === false) throw new Error('Unverified email');
           const email = sanitizeText(profile.email, 120).toLowerCase();
           let u = state.users.find((x) => x.email === email);
@@ -573,10 +596,12 @@ export default {
           }
           state.logs.unshift({ at: new Date().toISOString(), event: 'USER_OAUTH_LOGIN', detail: `${u.id} (${email}) via google` });
           await writeState(env.SHOP_DB, state);
-          const role = cfg.googleAdminEmails.includes(email) ? 'admin' : (u.role || 'customer');
+          const role = gCfg.adminEmails.includes(email) ? 'admin' : (u.role || 'customer');
           const token = await issueJwt({ id: u.id, name: u.name, email, role, provider: 'google', tokenVersion: role === 'admin' ? Number(state.adminTokenVersion || 1) : Number(u.tokenVersion || 1) });
           return redirectRes(safeNextPath(stateData.next, role === 'admin' ? '/admin' : '/customer'), [makeCookie('autoshop_jwt', token, request, 7 * 86400), makeCookie('autoshop_oauth_state', '', request, 0)]);
-        } catch {
+        } catch (err) {
+          state.logs.unshift({ at: new Date().toISOString(), event: 'OAUTH_GOOGLE_ERROR', detail: sanitizeText(err?.message || 'OAuth exchange failed', 200) });
+          await writeState(env.SHOP_DB, state);
           return redirectRes('/login?error=google_failed', [makeCookie('autoshop_oauth_state', '', request, 0)]);
         }
       }
@@ -693,7 +718,30 @@ export default {
           return jsonRes(200, { ok: true, maintenance: state.maintenance });
         }
 
-        if (method === 'GET' && pathname === '/api/admin/treasury') return jsonRes(200, { bankConfigured: Boolean(cfg.bankAccount), ...buildTreasury(state) });
+        if (method === 'POST' && pathname === '/api/admin/oauth-google') {
+          const body = await request.json().catch(() => ({}));
+          const prev = (state.oauth && state.oauth.google) || {};
+          const cleanId = body.clientId !== undefined ? sanitizeText(body.clientId, 200) : (prev.clientId || '');
+          const cleanSecret = body.clientSecret !== undefined && String(body.clientSecret).trim() !== ''
+            ? String(body.clientSecret).trim().slice(0, 200)
+            : (cleanId ? (prev.clientSecret || '') : '');
+          const cleanRedirect = body.redirectUri !== undefined ? sanitizeText(body.redirectUri, 300) : (prev.redirectUri || '');
+          const emailsArr = Array.isArray(body.adminEmails)
+            ? body.adminEmails
+            : String(body.adminEmails !== undefined ? body.adminEmails : (prev.adminEmails || []).join(',')).split(',');
+          const cleanEmails = emailsArr.map((s) => sanitizeText(s, 120).toLowerCase()).filter(Boolean);
+          state.oauth = state.oauth || {};
+          state.oauth.google = { clientId: cleanId, clientSecret: cleanSecret, redirectUri: cleanRedirect, adminEmails: cleanEmails };
+          state.logs.unshift({ at: new Date().toISOString(), event: 'OAUTH_GOOGLE_UPDATED', detail: cleanId ? `Google OAuth configured (${cleanId.slice(0, 16)}...)` : 'Google OAuth cleared' });
+          await writeState(env.SHOP_DB, state);
+          const merged = resolveGoogleOAuth(cfg, state);
+          return jsonRes(200, { ok: true, googleOAuth: { configured: merged.configured, clientId: merged.clientId, hasClientSecret: merged.hasClientSecret, redirectUri: merged.redirectUri, adminEmails: merged.adminEmails } });
+        }
+
+        if (method === 'GET' && pathname === '/api/admin/treasury') {
+          const merged = resolveGoogleOAuth(cfg, state);
+          return jsonRes(200, { bankConfigured: Boolean(cfg.bankAccount), ...buildTreasury(state), googleOAuth: { configured: merged.configured, clientId: merged.clientId, hasClientSecret: merged.hasClientSecret, redirectUri: merged.redirectUri, adminEmails: merged.adminEmails } });
+        }
 
         if (method === 'GET' && pathname === '/api/admin/orders.csv') {
           const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;

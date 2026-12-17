@@ -415,14 +415,15 @@ test('AutoShop end-to-end survival flow', async (t) => {
   assert.ok(fs.existsSync(maint.reportPath));
 });
 
-test('Google OAuth2 login flow issues JWT cookie and rejects invalid state', async (t) => {
+test('Google OAuth2 login flow uses PKCE S256, Admin dynamic config, and rejects invalid state', async (t) => {
   const tempData = fs.mkdtempSync(path.join(os.tmpdir(), 'autoshop-oauth-'));
+  let capturedVerifier = '';
   const { server } = createApp({
     dataDir: tempData,
+    adminToken: 'oauth-admin-tok',
     jwtSecret: 'oauth-test-secret',
-    googleClientId: 'mock-google-client-id',
-    googleClientSecret: 'mock-google-client-secret',
-    googleOAuthExchange: async ({ code }) => {
+    googleOAuthExchange: async ({ code, codeVerifier }) => {
+      capturedVerifier = codeVerifier || '';
       if (code === 'bad-code') throw new Error('Invalid code');
       return {
         sub: 'google-sub-12345',
@@ -441,10 +442,32 @@ test('Google OAuth2 login flow issues JWT cookie and rejects invalid state', asy
     fs.rmSync(tempData, { recursive: true, force: true });
   });
 
+  assert.equal((await (await fetch(`${baseUrl}/api/auth/me`)).json()).googleEnabled, false);
+
+  const saveG = await fetch(`${baseUrl}/api/admin/oauth-google`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-admin-token': 'oauth-admin-tok' },
+    body: JSON.stringify({
+      clientId: 'dyn-client-id.apps.googleusercontent.com',
+      clientSecret: 'super-secret-value',
+      adminEmails: 'boss@gmail.com',
+    }),
+  });
+  assert.equal(saveG.status, 200);
+  const saveJson = await saveG.json();
+  assert.equal(saveJson.googleOAuth.configured, true);
+  assert.equal(saveJson.googleOAuth.hasClientSecret, true);
+  assert.equal(JSON.stringify(saveJson).includes('super-secret-value'), false);
+
+  assert.equal((await (await fetch(`${baseUrl}/api/auth/me`)).json()).googleEnabled, true);
+
   const startRes = await fetch(`${baseUrl}/api/auth/google?next=/customer`, { redirect: 'manual' });
   assert.equal(startRes.status, 302);
   const locationUrl = new URL(startRes.headers.get('location'));
   assert.equal(locationUrl.hostname, 'accounts.google.com');
+  assert.equal(locationUrl.searchParams.get('client_id'), 'dyn-client-id.apps.googleusercontent.com');
+  assert.equal(locationUrl.searchParams.get('code_challenge_method'), 'S256');
+  assert.ok((locationUrl.searchParams.get('code_challenge') || '').length > 20);
   const stateParam = locationUrl.searchParams.get('state');
   const stateCookie = (startRes.headers.get('set-cookie') || '').split(';')[0];
   assert.ok(stateCookie.startsWith('autoshop_oauth_state='));
@@ -462,6 +485,7 @@ test('Google OAuth2 login flow issues JWT cookie and rejects invalid state', asy
   });
   assert.equal(okCallback.status, 302);
   assert.equal(okCallback.headers.get('location'), '/customer');
+  assert.ok(capturedVerifier.length > 20);
   const rawSetCookies = okCallback.headers.getSetCookie ? okCallback.headers.getSetCookie() : [okCallback.headers.get('set-cookie') || ''];
   const jwtCookieLine = rawSetCookies.find((c) => c.startsWith('autoshop_jwt='));
   assert.ok(jwtCookieLine);

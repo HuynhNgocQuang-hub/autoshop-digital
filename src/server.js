@@ -65,17 +65,21 @@ function renderMaintenanceHtml(shopName, message, supportZalo) {
 </html>`;
 }
 
-async function exchangeGoogleCode({ code, clientId, clientSecret, redirectUri }) {
+async function exchangeGoogleCode({ code, codeVerifier, clientId, clientSecret, redirectUri }) {
+  const params = new URLSearchParams({
+    code,
+    client_id: clientId,
+    client_secret: clientSecret,
+    redirect_uri: redirectUri,
+    grant_type: 'authorization_code',
+  });
+  if (codeVerifier) {
+    params.set('code_verifier', codeVerifier);
+  }
   const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      code,
-      client_id: clientId,
-      client_secret: clientSecret,
-      redirect_uri: redirectUri,
-      grant_type: 'authorization_code',
-    }).toString(),
+    body: params.toString(),
   });
   const tokenData = await tokenRes.json();
   if (!tokenRes.ok || !tokenData.access_token) {
@@ -165,12 +169,29 @@ function buildVietQrUrl(cfg, order) {
   return `${base}?${params.toString()}`;
 }
 
+function resolveGoogleOAuth(cfg, store) {
+  const saved = store.getGoogleOAuthConfig();
+  const clientId = cfg.googleClientId || saved.clientId || '';
+  const clientSecret = cfg.googleClientSecret || saved.clientSecret || '';
+  const redirectUri = cfg.googleRedirectUri || saved.redirectUri || '';
+  const adminEmails = (cfg.googleAdminEmails && cfg.googleAdminEmails.length)
+    ? cfg.googleAdminEmails
+    : (saved.adminEmails || []);
+  return {
+    configured: Boolean(clientId && clientSecret),
+    clientId,
+    clientSecret,
+    hasClientSecret: Boolean(clientSecret),
+    redirectUri,
+    adminEmails,
+  };
+}
+
 function createApp(customConfig = {}) {
   const cfg = { ...getConfig(), ...customConfig };
   const store = createStore(cfg.dataDir);
   const startedAt = Date.now();
   const jwtSecret = String(cfg.jwtSecret || cfg.webhookSecret || 'autoshop-jwt-secret');
-  const googleEnabled = Boolean(cfg.googleClientId && cfg.googleClientSecret);
 
   function issueAuthJwt(user, ttlSec = 7 * 86400) {
     return signJwt(
@@ -213,18 +234,19 @@ function createApp(customConfig = {}) {
           : null;
 
       if (req.method === 'GET' && pathname === '/api/auth/me') {
+        const gCfg = resolveGoogleOAuth(cfg, store);
         if (!authUser) {
           return sendJson(res, 200, {
             authenticated: false,
             user: null,
             authType: 'JWT',
-            googleEnabled,
+            googleEnabled: gCfg.configured,
           });
         }
         return sendJson(res, 200, {
           authenticated: true,
           authType: 'JWT',
-          googleEnabled,
+          googleEnabled: gCfg.configured,
           expiresAt: new Date(authUser.exp * 1000).toISOString(),
           user: {
             id: authUser.id,
@@ -377,20 +399,26 @@ function createApp(customConfig = {}) {
       }
 
       if (req.method === 'GET' && pathname === '/api/auth/google') {
-        if (!googleEnabled) {
+        const gCfg = resolveGoogleOAuth(cfg, store);
+        if (!gCfg.configured) {
           res.writeHead(302, { Location: '/login?error=google_not_configured' });
           return res.end();
         }
         const nonce = crypto.randomBytes(16).toString('hex');
+        const codeVerifier = crypto.randomBytes(32).toString('base64url');
+        const codeChallenge = crypto.createHash('sha256').update(codeVerifier).digest('base64url');
         const nextUrl = safeNextPath(url.searchParams.get('next'), '/customer');
-        const stateJwt = signJwt({ nonce, next: nextUrl }, jwtSecret, 600);
-        const redirectUri = cfg.googleRedirectUri || `${getPublicOrigin(req, url)}/api/auth/google/callback`;
+        const stateJwt = signJwt({ nonce, codeVerifier, next: nextUrl }, jwtSecret, 600);
+        const redirectUri = gCfg.redirectUri || `${getPublicOrigin(req, url)}/api/auth/google/callback`;
         const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
-        authUrl.searchParams.set('client_id', cfg.googleClientId);
+        authUrl.searchParams.set('client_id', gCfg.clientId);
         authUrl.searchParams.set('redirect_uri', redirectUri);
         authUrl.searchParams.set('response_type', 'code');
         authUrl.searchParams.set('scope', 'openid email profile');
+        authUrl.searchParams.set('access_type', 'online');
         authUrl.searchParams.set('state', stateJwt);
+        authUrl.searchParams.set('code_challenge', codeChallenge);
+        authUrl.searchParams.set('code_challenge_method', 'S256');
         authUrl.searchParams.set('prompt', 'select_account');
         res.writeHead(302, {
           Location: authUrl.toString(),
@@ -418,12 +446,14 @@ function createApp(customConfig = {}) {
           return res.end();
         }
         try {
-          const redirectUri = cfg.googleRedirectUri || `${getPublicOrigin(req, url)}/api/auth/google/callback`;
+          const gCfg = resolveGoogleOAuth(cfg, store);
+          const redirectUri = gCfg.redirectUri || `${getPublicOrigin(req, url)}/api/auth/google/callback`;
           const exchangeFn = cfg.googleOAuthExchange || exchangeGoogleCode;
           const profile = await exchangeFn({
             code,
-            clientId: cfg.googleClientId,
-            clientSecret: cfg.googleClientSecret,
+            codeVerifier: stateData.codeVerifier || '',
+            clientId: gCfg.clientId,
+            clientSecret: gCfg.clientSecret,
             redirectUri,
           });
           if (!profile || !profile.email || profile.email_verified === false) {
@@ -436,7 +466,7 @@ function createApp(customConfig = {}) {
             name: profile.name || '',
             avatar: profile.picture || '',
           });
-          if (cfg.googleAdminEmails.includes(user.email.toLowerCase())) {
+          if (gCfg.adminEmails.includes(user.email.toLowerCase())) {
             user.role = 'admin';
           }
           const token = issueAuthJwt(user);
@@ -449,7 +479,8 @@ function createApp(customConfig = {}) {
             ],
           });
           return res.end();
-        } catch {
+        } catch (err) {
+          store.logEvent('OAUTH_GOOGLE_ERROR', err?.message || 'OAuth exchange failed');
           res.writeHead(302, {
             Location: '/login?error=google_failed',
             'Set-Cookie': makeCookie('autoshop_oauth_state', '', req, 0),
@@ -667,10 +698,30 @@ function createApp(customConfig = {}) {
           return sendJson(res, 200, { ok: true, maintenance });
         }
 
+        if (req.method === 'POST' && pathname === '/api/admin/oauth-google') {
+          const body = await readJsonBody(req);
+          const googleOAuth = store.setGoogleOAuthConfig({
+            clientId: body.clientId,
+            clientSecret: body.clientSecret,
+            redirectUri: body.redirectUri,
+            adminEmails: body.adminEmails,
+          });
+          return sendJson(res, 200, { ok: true, googleOAuth });
+        }
+
         if (req.method === 'GET' && pathname === '/api/admin/treasury') {
+          const tr = store.getTreasury();
+          const gCfg = resolveGoogleOAuth(cfg, store);
           return sendJson(res, 200, {
             bankConfigured: Boolean(cfg.bankAccount),
-            ...store.getTreasury(),
+            ...tr,
+            googleOAuth: {
+              configured: gCfg.configured,
+              clientId: gCfg.clientId,
+              hasClientSecret: gCfg.hasClientSecret,
+              redirectUri: gCfg.redirectUri,
+              adminEmails: gCfg.adminEmails,
+            },
           });
         }
 

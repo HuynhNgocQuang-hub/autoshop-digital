@@ -117,10 +117,13 @@ test('Cloudflare Worker serves storefront, JWT + Google OAuth2 auth, payments, z
   const dlBuf = Buffer.from(await dlRes.arrayBuffer());
   assert.equal(dlBuf.slice(0, 2).toString(), 'PK');
 
-  // 4. Google OAuth2 callback issues JWT & Admin JWT maintenance toggle
+  // 4. Google OAuth2 callback (PKCE S256 + dynamic Admin config) & Admin JWT maintenance toggle
   const gStart = await call('/api/auth/google?next=/customer');
   assert.equal(gStart.status, 302);
-  const stateParam = new URL(gStart.headers.get('location')).searchParams.get('state');
+  const gUrl = new URL(gStart.headers.get('location'));
+  assert.equal(gUrl.searchParams.get('code_challenge_method'), 'S256');
+  assert.ok((gUrl.searchParams.get('code_challenge') || '').length > 20);
+  const stateParam = gUrl.searchParams.get('state');
   const stateCookie = (gStart.headers.get('set-cookie') || '').split(';')[0];
 
   const gCb = await call(`/api/auth/google/callback?code=ok&state=${encodeURIComponent(stateParam)}`, {
