@@ -113,13 +113,31 @@ function createStore(dataDir) {
         createdAt: new Date().toISOString(),
         orders: [],
         expenses: [],
-        analytics: { home: 0, profitCalculator: 0, quickReply: 0, vietqrCard: 0, previews: 0 },
+        users: [],
+        sessions: [],
+        analytics: { home: 0, customer: 0, profitCalculator: 0, quickReply: 0, vietqrCard: 0, previews: 0 },
         logs: [{ at: new Date().toISOString(), event: 'SYSTEM_BOOT', detail: 'Survival store initialized' }],
       };
       fs.writeFileSync(statePath, JSON.stringify(initial, null, 2), 'utf8');
       return initial;
     }
-    return JSON.parse(fs.readFileSync(statePath, 'utf8'));
+    const parsed = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+    if (!Array.isArray(parsed.users)) parsed.users = [];
+    if (!Array.isArray(parsed.sessions)) parsed.sessions = [];
+    return parsed;
+  }
+
+  function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
+    const hash = crypto.scryptSync(String(password || ''), salt, 64).toString('hex');
+    return { salt, hash };
+  }
+
+  function verifyPassword(password, salt, expectedHash) {
+    if (!salt || !expectedHash) return false;
+    const derived = crypto.scryptSync(String(password || ''), salt, 64);
+    const expected = Buffer.from(String(expectedHash), 'hex');
+    if (derived.length !== expected.length) return false;
+    return crypto.timingSafeEqual(derived, expected);
   }
 
   function writeState(state) {
@@ -348,6 +366,94 @@ function createStore(dataDir) {
     };
   }
 
+  function registerUser({ name, email, password }) {
+    const cleanEmail = sanitizeText(email, 120).toLowerCase();
+    if (!cleanEmail || !cleanEmail.includes('@') || !cleanEmail.includes('.')) {
+      return { error: 'Vui lòng nhập email hợp lệ.' };
+    }
+    if (cleanEmail === 'admin' || cleanEmail === 'admin@autoshop.local') {
+      return { error: 'Email này không được phép sử dụng.' };
+    }
+    const rawPassword = String(password || '');
+    if (rawPassword.length < 6) {
+      return { error: 'Mật khẩu phải có ít nhất 6 ký tự.' };
+    }
+    const cleanName = sanitizeText(name, 80) || cleanEmail.split('@')[0];
+    const state = readState();
+    if (state.users.some((u) => u.email === cleanEmail)) {
+      return { error: 'Email này đã được đăng ký.' };
+    }
+    const { salt, hash } = hashPassword(rawPassword);
+    const user = {
+      id: 'USR-' + crypto.randomBytes(4).toString('hex').toUpperCase(),
+      name: cleanName,
+      email: cleanEmail,
+      role: 'customer',
+      passwordSalt: salt,
+      passwordHash: hash,
+      createdAt: new Date().toISOString(),
+    };
+    state.users.unshift(user);
+    state.logs.unshift({
+      at: new Date().toISOString(),
+      event: 'USER_REGISTERED',
+      detail: `${user.id} (${cleanEmail})`,
+    });
+    state.logs = state.logs.slice(0, 100);
+    writeState(state);
+    return { user: { id: user.id, name: user.name, email: user.email, role: user.role } };
+  }
+
+  function authenticateCustomer({ email, password }) {
+    const cleanEmail = sanitizeText(email, 120).toLowerCase();
+    if (!cleanEmail) return null;
+    const state = readState();
+    const user = state.users.find((u) => u.email === cleanEmail);
+    if (!user || !verifyPassword(password, user.passwordSalt, user.passwordHash)) {
+      return null;
+    }
+    return { id: user.id, name: user.name, email: user.email, role: user.role || 'customer' };
+  }
+
+  function createSession(user, ttlDays = 7) {
+    const state = readState();
+    const now = Date.now();
+    state.sessions = state.sessions.filter((s) => new Date(s.expiresAt).getTime() > now);
+    const session = {
+      token: crypto.randomBytes(24).toString('hex'),
+      userId: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      createdAt: new Date(now).toISOString(),
+      expiresAt: new Date(now + ttlDays * 86400 * 1000).toISOString(),
+    };
+    state.sessions.unshift(session);
+    state.sessions = state.sessions.slice(0, 200);
+    writeState(state);
+    return session;
+  }
+
+  function getSession(token) {
+    if (!token) return null;
+    const state = readState();
+    const now = Date.now();
+    const sess = state.sessions.find((s) => s.token === token && new Date(s.expiresAt).getTime() > now);
+    return sess || null;
+  }
+
+  function deleteSession(token) {
+    if (!token) return false;
+    const state = readState();
+    const before = state.sessions.length;
+    state.sessions = state.sessions.filter((s) => s.token !== token);
+    if (state.sessions.length !== before) {
+      writeState(state);
+      return true;
+    }
+    return false;
+  }
+
   return {
     getProducts,
     getProductById,
@@ -362,6 +468,11 @@ function createStore(dataDir) {
     recordVisit,
     expireStaleOrders,
     getTreasury,
+    registerUser,
+    authenticateCustomer,
+    createSession,
+    getSession,
+    deleteSession,
   };
 }
 

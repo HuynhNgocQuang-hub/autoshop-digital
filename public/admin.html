@@ -33,12 +33,20 @@
           <a href="/customer" style="color:#86efac;font-size:0.86rem;text-decoration:none">📦 Cổng Khách Hàng (/customer)</a>
         </div>
       </div>
-      <div style="display:flex;gap:8px">
-        <input id="tokenInput" type="password" placeholder="Admin Token (mặc định: autoshop-admin-local)" style="width:270px" />
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <input id="tokenInput" type="password" placeholder="Admin Token (hoặc đăng nhập tại /login)" style="width:270px" />
         <button onclick="saveToken()">Kết nối</button>
+        <button onclick="adminLogout()" style="background:#7f1d1d;color:#fecaca">🚪 Đăng xuất</button>
       </div>
     </div>
 
+    <div id="authGate" class="card" style="display:none;border-color:#854d0e">
+      <h2 style="margin-top:0;font-size:1.1rem">🔐 Yêu cầu đăng nhập Quản trị viên</h2>
+      <p style="color:#d1d5db;font-size:0.9rem;margin:0 0 14px">Bạn chưa đăng nhập phiên Admin hoặc Admin Token chưa đúng. Hãy đăng nhập qua tài khoản quản trị hoặc nhập Admin Token ở góc trên.</p>
+      <a href="/login?next=/admin" style="display:inline-block;background:#22c55e;color:#052e16;padding:10px 16px;border-radius:10px;text-decoration:none;font-weight:800">🔐 Đăng nhập quản trị</a>
+    </div>
+
+    <div id="adminContent">
     <div id="pendingAlert" style="display:none;background:#422006;border:1px solid #854d0e;color:#fde68a;border-radius:12px;padding:12px 16px;margin-bottom:16px;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
       <span id="pendingAlertText"></span>
       <button onclick="filterPending()" style="background:#f59e0b;color:#0f172a">Xem đơn PENDING</button>
@@ -100,19 +108,33 @@
       <h2 style="margin-top:0;font-size:1.05rem">Survival Event Logs</h2>
       <div id="logs" style="font-family:monospace;font-size:0.82rem;color:#9ca3af;line-height:1.6"></div>
     </div>
+    </div>
   </div>
 
   <script>
     const fmt = (n) => Number(n || 0).toLocaleString('vi-VN') + ' đ';
     const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    let token = sessionStorage.getItem('autoshop_admin_token') || 'autoshop-admin-local';
+    let token = sessionStorage.getItem('autoshop_admin_token') || '';
     let cachedOrders = [];
     document.getElementById('tokenInput').value = token;
 
+    function authHeaders(extra = {}) {
+      const h = { ...extra };
+      if (token) h['x-admin-token'] = token;
+      return h;
+    }
+
     function saveToken() {
       token = document.getElementById('tokenInput').value.trim();
-      sessionStorage.setItem('autoshop_admin_token', token);
+      if (token) sessionStorage.setItem('autoshop_admin_token', token);
+      else sessionStorage.removeItem('autoshop_admin_token');
       refresh();
+    }
+
+    async function adminLogout() {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      sessionStorage.removeItem('autoshop_admin_token');
+      location.href = '/login?logged_out=1';
     }
 
     function renderOrders() {
@@ -140,7 +162,7 @@
 
     async function refresh() {
       const [res, healthRes] = await Promise.all([
-        fetch('/api/admin/treasury', { headers: { 'x-admin-token': token } }),
+        fetch('/api/admin/treasury', { headers: authHeaders() }),
         fetch('/api/health')
       ]);
       if (healthRes.ok) {
@@ -153,9 +175,12 @@
         `;
       }
       if (!res.ok) {
-        document.getElementById('ordersBody').innerHTML = '<tr><td colspan="7">Sai Admin Token.</td></tr>';
+        document.getElementById('authGate').style.display = 'block';
+        document.getElementById('adminContent').style.display = 'none';
         return;
       }
+      document.getElementById('authGate').style.display = 'none';
+      document.getElementById('adminContent').style.display = 'block';
       const data = await res.json();
       document.getElementById('rev').textContent = fmt(data.totalRevenueVnd);
       document.getElementById('exp').textContent = fmt(data.totalExpensesVnd);
@@ -191,7 +216,7 @@
     async function confirmOrder(code) {
       await fetch(`/api/admin/orders/${encodeURIComponent(code)}/confirm`, {
         method: 'POST',
-        headers: { 'x-admin-token': token }
+        headers: authHeaders()
       });
       refresh();
     }
@@ -199,13 +224,14 @@
     async function cancelOrder(code) {
       await fetch(`/api/admin/orders/${encodeURIComponent(code)}/cancel`, {
         method: 'POST',
-        headers: { 'x-admin-token': token }
+        headers: authHeaders()
       });
       refresh();
     }
 
     function exportOrdersCsv() {
-      window.open('/api/admin/orders.csv?token=' + encodeURIComponent(token), '_blank');
+      const q = token ? '?token=' + encodeURIComponent(token) : '';
+      window.open('/api/admin/orders.csv' + q, '_blank');
     }
 
     async function addExpense() {
@@ -214,7 +240,7 @@
       if (!title || amountVnd <= 0) return alert('Nhập tên và số tiền hợp lệ');
       await fetch('/api/admin/expenses', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-admin-token': token },
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ title, amountVnd })
       });
       document.getElementById('expTitle').value = '';

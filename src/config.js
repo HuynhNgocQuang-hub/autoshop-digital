@@ -33,6 +33,8 @@ function getConfig() {
     supportZalo: env.SUPPORT_ZALO || env.BANK_ACCOUNT || '',
     webhookSecret: env.WEBHOOK_SECRET || 'change-me-webhook-secret',
     adminToken: env.ADMIN_TOKEN || 'autoshop-admin-local',
+    adminUsername: env.ADMIN_USERNAME || 'admin',
+    adminPassword: env.ADMIN_PASSWORD || '',
     dataDir: env.DATA_DIR || path.join(ROOT_DIR, 'data'),
     bundlesDir: path.join(ROOT_DIR, 'dist', 'bundles'),
     publicDir: path.join(ROOT_DIR, 'public'),

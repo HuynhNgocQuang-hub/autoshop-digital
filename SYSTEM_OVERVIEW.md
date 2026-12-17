@@ -43,10 +43,11 @@ d:\Shop
 │   ├── mini-storefront-template/ # index.html (tích hợp modal VietQR) & README.md
 │   ├── ai-sales-prompts-pack/   # PROMPTS_30.md, prompt-studio.html & preview.html
 │   └── inventory-tracker-kit/   # index.html (quản lý kho offline) & README.md
-├── public/                      # Giao diện web tách 3 trang riêng biệt (Guest / Customer / Admin)
+├── public/                      # Giao diện web tách 3 trang riêng biệt (Guest / Customer / Admin) + Auth
 │   ├── index.html               # Trang Guest (/ và /guest): Storefront bán hàng, ẩn hoàn toàn /admin
 │   ├── customer.html            # Trang Customer (/customer): Tra cứu đơn theo mã/email, QR thanh toán tiếp & tải file
-│   └── admin.html               # Trang Admin (/admin): Bảng điều hành Treasury & Đơn hàng bảo mật bằng token
+│   ├── login.html               # Trang Đăng nhập / Đăng ký (/login & /register), không chứa /admin
+│   └── admin.html               # Trang Admin (/admin): Bảng điều hành Treasury bảo mật bằng cookie phiên / ADMIN_TOKEN
 ├── scripts/
 │   ├── build_bundles.py         # Đóng gói thư mục products/* thành dist/bundles/*.zip
 │   ├── maintenance.js           # Tự build bundle thiếu, hết hạn đơn >24h, backup & xuất báo cáo
@@ -77,6 +78,11 @@ d:\Shop
 ---
 
 ## 4. API & Luồng hoạt động chi tiết
+
+### Authentication & Session Endpoints
+- `GET /login` & `GET /register` — Trang **Đăng nhập / Đăng ký** (`public/login.html`).
+- `GET /logout` — Xóa session cookie `autoshop_sid` và chuyển hướng `/login?logged_out=1`.
+- `GET /api/auth/me`, `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout` — Quản lý tài khoản Customer (`scrypt` + `timingSafeEqual`) và phiên Admin qua `HttpOnly` cookie `autoshop_sid`.
 
 ### Public Endpoints (Guest & Customer)
 - `GET /` & `GET /guest` — Trang **Guest** (`public/index.html`, không chứa link `/admin`).

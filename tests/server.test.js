@@ -234,6 +234,74 @@ test('AutoShop end-to-end survival flow', async (t) => {
   const badEmailRes = await fetch(`${baseUrl}/api/customer/orders?email=notanemail`);
   assert.equal(badEmailRes.status, 400);
 
+  // 14. Login, Register, Logout & HttpOnly cookie sessions
+  const loginPageRes = await fetch(`${baseUrl}/login`);
+  assert.equal(loginPageRes.status, 200);
+  assert.equal((await loginPageRes.text()).includes('/admin'), false);
+
+  const regRes = await fetch(`${baseUrl}/api/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: 'Khách Mới', email: 'newbuyer@example.com', password: 'secret123' }),
+  });
+  assert.equal(regRes.status, 201);
+  const custCookie = (regRes.headers.get('set-cookie') || '').split(';')[0];
+  assert.ok(custCookie.startsWith('autoshop_sid='));
+
+  const meCust = await (await fetch(`${baseUrl}/api/auth/me`, { headers: { cookie: custCookie } })).json();
+  assert.equal(meCust.authenticated, true);
+  assert.equal(meCust.user.role, 'customer');
+
+  const custLogoutRes = await fetch(`${baseUrl}/api/auth/logout`, {
+    method: 'POST',
+    headers: { cookie: custCookie },
+  });
+  assert.equal(custLogoutRes.status, 200);
+  const meAfterLogout = await (await fetch(`${baseUrl}/api/auth/me`, { headers: { cookie: custCookie } })).json();
+  assert.equal(meAfterLogout.authenticated, false);
+
+  const wrongLogin = await fetch(`${baseUrl}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: 'newbuyer@example.com', password: 'wrong' }),
+  });
+  assert.equal(wrongLogin.status, 401);
+
+  const rightCustLogin = await fetch(`${baseUrl}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: 'newbuyer@example.com', password: 'secret123' }),
+  });
+  assert.equal(rightCustLogin.status, 200);
+
+  const adminLoginRes = await fetch(`${baseUrl}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: 'admin', password: 'test-admin-token' }),
+  });
+  assert.equal(adminLoginRes.status, 200);
+  const adminLoginData = await adminLoginRes.json();
+  assert.equal(adminLoginData.redirectTo, '/admin');
+  const adminCookie = (adminLoginRes.headers.get('set-cookie') || '').split(';')[0];
+  assert.ok(adminCookie.startsWith('autoshop_sid='));
+
+  const adminViaCookie = await fetch(`${baseUrl}/api/admin/treasury`, {
+    headers: { cookie: adminCookie },
+  });
+  assert.equal(adminViaCookie.status, 200);
+
+  const getLogoutRes = await fetch(`${baseUrl}/logout`, {
+    headers: { cookie: adminCookie },
+    redirect: 'manual',
+  });
+  assert.equal(getLogoutRes.status, 302);
+  assert.equal(getLogoutRes.headers.get('location'), '/login?logged_out=1');
+
+  const adminAfterLogout = await fetch(`${baseUrl}/api/admin/treasury`, {
+    headers: { cookie: adminCookie },
+  });
+  assert.equal(adminAfterLogout.status, 401);
+
   const maint = runMaintenance({ dataDir: tempData, bankAccount: '0123456789' });
   assert.ok(fs.existsSync(maint.backupPath));
   assert.ok(fs.existsSync(maint.reportPath));

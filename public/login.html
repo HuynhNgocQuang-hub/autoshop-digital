@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoShop Digital — Đăng nhập &amp; Đăng ký</title>
+  <meta name="description" content="Đăng nhập hoặc tạo tài khoản AutoShop Digital để quản lý đơn hàng, lưu License Key trọn đời và tải lại sản phẩm." />
+  <style>
+    :root { --bg:#090d16; --card:#111827; --border:#1f2937; --text:#f9fafb; --muted:#9ca3af; --accent:#22c55e; --accent2:#38bdf8; }
+    * { box-sizing:border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin:0; background:radial-gradient(circle at top,#111827 0%,var(--bg) 60%); color:var(--text); min-height:100vh; display:flex; flex-direction:column; }
+    header { max-width:980px; width:100%; margin:0 auto; padding:22px 20px 10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
+    .brand { font-weight:800; font-size:1.15rem; color:var(--text); text-decoration:none; }
+    .nav-link { color:var(--accent2); font-size:0.88rem; text-decoration:none; font-weight:600; }
+    main { flex:1; display:flex; align-items:center; justify-content:center; padding:20px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:16px; width:100%; max-width:440px; padding:24px; }
+    .tabs { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:18px; }
+    .tab { padding:10px; border-radius:10px; border:1px solid var(--border); background:#0b1220; color:var(--muted); font-weight:700; cursor:pointer; }
+    .tab.active { background:#052e16; color:#86efac; border-color:#166534; }
+    label { display:block; font-size:0.84rem; color:#d1d5db; margin-bottom:6px; font-weight:600; }
+    input { width:100%; padding:11px 12px; border-radius:10px; border:1px solid var(--border); background:#0b1220; color:var(--text); font-size:0.94rem; margin-bottom:14px; }
+    .btn { width:100%; padding:12px; border:none; border-radius:10px; background:var(--accent); color:#052e16; font-weight:800; font-size:0.96rem; cursor:pointer; }
+    .btn:hover { filter:brightness(1.08); }
+    .banner { border-radius:10px; padding:10px 12px; font-size:0.86rem; margin-bottom:14px; }
+    .banner-ok { background:#052e16; border:1px solid #166534; color:#86efac; }
+    .banner-err { background:#450a0a; border:1px solid #991b1b; color:#fecaca; }
+    .banner-info { background:#0c4a6e33; border:1px solid #0369a1; color:#bae6fd; }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="/" class="brand">⚡ AutoShop Digital</a>
+    <div style="display:flex;gap:14px;align-items:center">
+      <a href="/" class="nav-link">← Quay lại Trang sản phẩm (/)</a>
+      <a href="/customer" class="nav-link">📦 Cổng Khách Hàng</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="card">
+      <h1 style="margin:0 0 6px;font-size:1.35rem">Tài khoản AutoShop</h1>
+      <p style="margin:0 0 16px;color:var(--muted);font-size:0.88rem">Đăng nhập để tự động đồng bộ đơn hàng, License Key và lịch sử tải xuống.</p>
+
+      <div id="loggedOutBanner" class="banner banner-ok" style="display:none">✓ Bạn đã đăng xuất an toàn.</div>
+      <div id="sessionBanner" class="banner banner-info" style="display:none"></div>
+      <div id="errBox" class="banner banner-err" style="display:none"></div>
+
+      <div class="tabs">
+        <button id="tabLogin" type="button" class="tab active" onclick="switchTab('login')">Đăng nhập</button>
+        <button id="tabRegister" type="button" class="tab" onclick="switchTab('register')">Đăng ký</button>
+      </div>
+
+      <form id="loginForm" onsubmit="submitLogin(event)">
+        <label for="loginId">Email hoặc tên tài khoản</label>
+        <input id="loginId" autocomplete="username" placeholder="VD: ban@gmail.com" required />
+        <label for="loginPw">Mật khẩu</label>
+        <input id="loginPw" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu" required />
+        <button class="btn" type="submit">Đăng nhập</button>
+      </form>
+
+      <form id="registerForm" style="display:none" onsubmit="submitRegister(event)">
+        <label for="regName">Tên hiển thị</label>
+        <input id="regName" autocomplete="name" placeholder="VD: Shop Minh Anh" />
+        <label for="regEmail">Email nhận License &amp; đơn hàng</label>
+        <input id="regEmail" type="email" autocomplete="email" placeholder="ban@gmail.com" required />
+        <label for="regPw">Mật khẩu (tối thiểu 6 ký tự)</label>
+        <input id="regPw" type="password" autocomplete="new-password" minlength="6" placeholder="Ít nhất 6 ký tự" required />
+        <button class="btn" type="submit">Tạo tài khoản</button>
+      </form>
+    </div>
+  </main>
+
+  <script>
+    const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const params = new URLSearchParams(location.search);
+    const nextPath = params.get('next') || '';
+
+    function showError(msg) {
+      const box = document.getElementById('errBox');
+      if (!msg) { box.style.display = 'none'; box.textContent = ''; return; }
+      box.textContent = msg;
+      box.style.display = 'block';
+    }
+
+    function switchTab(tab) {
+      showError('');
+      const isReg = tab === 'register';
+      document.getElementById('loginForm').style.display = isReg ? 'none' : 'block';
+      document.getElementById('registerForm').style.display = isReg ? 'block' : 'none';
+      document.getElementById('tabLogin').classList.toggle('active', !isReg);
+      document.getElementById('tabRegister').classList.toggle('active', isReg);
+    }
+
+    async function submitLogin(e) {
+      e.preventDefault();
+      showError('');
+      const identifier = document.getElementById('loginId').value.trim();
+      const password = document.getElementById('loginPw').value;
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier, password, next: nextPath })
+      });
+      const data = await res.json();
+      if (!res.ok) return showError(data.error || 'Đăng nhập thất bại.');
+      location.href = data.redirectTo || '/customer';
+    }
+
+    async function submitRegister(e) {
+      e.preventDefault();
+      showError('');
+      const name = document.getElementById('regName').value.trim();
+      const email = document.getElementById('regEmail').value.trim();
+      const password = document.getElementById('regPw').value;
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, password })
+      });
+      const data = await res.json();
+      if (!res.ok) return showError(data.error || 'Đăng ký thất bại.');
+      location.href = data.redirectTo || '/customer';
+    }
+
+    async function doLogout() {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      location.href = '/login?logged_out=1';
+    }
+
+    (async function init() {
+      if (params.get('logged_out') === '1') {
+        document.getElementById('loggedOutBanner').style.display = 'block';
+      }
+      if (location.pathname === '/register' || params.get('tab') === 'register') {
+        switchTab('register');
+      }
+      try {
+        const res = await fetch('/api/auth/me');
+        const me = await res.json();
+        if (me.authenticated && me.user) {
+          const box = document.getElementById('sessionBanner');
+          const dash = escHtml(me.dashboardUrl || '/customer');
+          box.innerHTML = `
+            <div style="margin-bottom:8px">Đang đăng nhập với tên <strong>${escHtml(me.user.name)}</strong> (${escHtml(me.user.email)})</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <a href="${dash}" style="background:#22c55e;color:#052e16;padding:6px 12px;border-radius:8px;text-decoration:none;font-weight:700;font-size:0.82rem">Vào trang của bạn</a>
+              <button type="button" onclick="doLogout()" style="background:#7f1d1d;color:#fecaca;border:none;padding:6px 12px;border-radius:8px;font-weight:700;font-size:0.82rem;cursor:pointer">Đăng xuất</button>
+            </div>
+          `;
+          box.style.display = 'block';
+        }
+      } catch {}
+    })();
+  </script>
+</body>
+</html>

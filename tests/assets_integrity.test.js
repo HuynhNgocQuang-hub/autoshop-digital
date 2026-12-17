@@ -11,6 +11,7 @@ test('all storefront and product HTML pages have valid inline JavaScript syntax'
   const htmlFiles = [
     'public/index.html',
     'public/customer.html',
+    'public/login.html',
     'public/admin.html',
     'public/tools/profit-calculator.html',
     'public/tools/quick-reply.html',
@@ -33,8 +34,8 @@ test('all storefront and product HTML pages have valid inline JavaScript syntax'
   }
 });
 
-test('guest and customer pages never expose /admin links', () => {
-  for (const rel of ['public/index.html', 'public/customer.html']) {
+test('public guest, customer, and login pages never expose /admin links', () => {
+  for (const rel of ['public/index.html', 'public/customer.html', 'public/login.html']) {
     const content = fs.readFileSync(path.join(ROOT, rel), 'utf8');
     assert.equal(content.includes('/admin'), false, `${rel} must not expose /admin`);
   }

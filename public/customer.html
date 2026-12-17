@@ -45,6 +45,7 @@
     <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
       <a href="/" class="nav-link">← Trang sản phẩm</a>
       <a href="/tools/profit-calculator" class="nav-link">Công cụ miễn phí</a>
+      <span id="authNav" style="display:inline-flex;gap:10px;align-items:center"></span>
     </div>
   </header>
 
@@ -274,6 +275,11 @@
         .join('');
     }
 
+    async function logout() {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      location.href = '/login?logged_out=1';
+    }
+
     (async function init() {
       renderHistory();
       try {
@@ -287,8 +293,33 @@
         }
       } catch {}
 
+      let loggedInCustomerEmail = '';
+      const authBox = document.getElementById('authNav');
+      try {
+        const meRes = await fetch('/api/auth/me');
+        const me = await meRes.json();
+        if (me.authenticated && me.user) {
+          authBox.innerHTML = `
+            <span style="font-size:0.84rem;color:#cbd5e1">👤 ${escHtml(me.user.name)}</span>
+            <button onclick="logout()" style="background:#3f1d1d;color:#fecaca;padding:6px 12px;font-size:0.82rem">Đăng xuất</button>
+          `;
+          if (me.user.role === 'customer' && me.user.email) {
+            loggedInCustomerEmail = me.user.email;
+          }
+        } else {
+          authBox.innerHTML = `<a href="/login?next=/customer" style="background:#1e293b;color:#f8fafc;padding:6px 12px;border-radius:8px;border:1px solid #334155;text-decoration:none;font-size:0.84rem;font-weight:700">🔐 Đăng nhập / Đăng ký</a>`;
+        }
+      } catch {
+        authBox.innerHTML = `<a href="/login?next=/customer" style="background:#1e293b;color:#f8fafc;padding:6px 12px;border-radius:8px;border:1px solid #334155;text-decoration:none;font-size:0.84rem;font-weight:700">🔐 Đăng nhập / Đăng ký</a>`;
+      }
+
       const savedEmail = localStorage.getItem('autoshop_customer_email');
-      if (savedEmail) document.getElementById('emailInput').value = savedEmail;
+      if (loggedInCustomerEmail) {
+        document.getElementById('emailInput').value = loggedInCustomerEmail;
+        await lookupByEmail();
+      } else if (savedEmail) {
+        document.getElementById('emailInput').value = savedEmail;
+      }
 
       const params = new URLSearchParams(location.search);
       const urlOrder = params.get('order');

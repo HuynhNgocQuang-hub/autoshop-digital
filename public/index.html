@@ -56,6 +56,7 @@
       <a href="/tools/vietqr-card" class="muted-link" style="color:#38bdf8;font-weight:600">Tạo thẻ VietQR</a>
       <span id="modeBadge" class="pill">Đang kiểm tra...</span>
       <a href="/customer" class="muted-link" style="color:#86efac;font-weight:700">📦 Đơn của tôi / Tải file</a>
+      <span id="authNav" style="display:inline-flex;gap:10px;align-items:center"></span>
     </div>
   </header>
 
@@ -352,8 +353,37 @@
     const lastCode = localStorage.getItem('autoshop_last_order');
     if (lastCode) document.getElementById('lookupCode').value = lastCode;
 
+    async function logout() {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      location.reload();
+    }
+
+    async function loadAuthState() {
+      const box = document.getElementById('authNav');
+      if (!box) return;
+      try {
+        const res = await fetch('/api/auth/me');
+        const me = await res.json();
+        if (me.authenticated && me.user) {
+          const emailInput = document.getElementById('buyerEmail');
+          if (me.user.role === 'customer' && me.user.email && emailInput && !emailInput.value) {
+            emailInput.value = me.user.email;
+          }
+          box.innerHTML = `
+            <span style="font-size:0.82rem;color:#cbd5e1">👤 ${escHtml(me.user.name)}</span>
+            ${me.user.role === 'admin' && me.dashboardUrl ? `<a href="${escHtml(me.dashboardUrl)}" class="muted-link" style="color:#c4b5fd;font-weight:700">Quản trị</a>` : ''}
+            <button onclick="logout()" style="background:#3f1d1d;color:#fecaca;padding:6px 11px;font-size:0.8rem">Đăng xuất</button>
+          `;
+        } else {
+          box.innerHTML = `<a href="/login" class="muted-link" style="background:#1e293b;color:#f8fafc;padding:6px 12px;border-radius:8px;border:1px solid #334155;font-weight:700">🔐 Đăng nhập</a>`;
+        }
+      } catch {
+        box.innerHTML = `<a href="/login" class="muted-link" style="background:#1e293b;color:#f8fafc;padding:6px 12px;border-radius:8px;border:1px solid #334155;font-weight:700">🔐 Đăng nhập</a>`;
+      }
+    }
+
     (async function init() {
-      await loadProducts();
+      await Promise.all([loadProducts(), loadAuthState()]);
       const params = new URLSearchParams(location.search);
       const urlPromo = params.get('promo');
       if (urlPromo) {

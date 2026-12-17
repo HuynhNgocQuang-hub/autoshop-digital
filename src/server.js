@@ -1,16 +1,54 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
 const { URL } = require('node:url');
 const { getConfig } = require('./config');
 const { createStore } = require('./store');
 const { parsePaymentWebhook } = require('./payment_parser');
 
-function sendJson(res, status, data) {
+function parseCookies(req) {
+  const out = {};
+  const raw = req.headers.cookie;
+  if (!raw) return out;
+  for (const part of raw.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx === -1) continue;
+    const key = part.slice(0, idx).trim();
+    const val = part.slice(idx + 1).trim();
+    if (key) out[key] = decodeURIComponent(val);
+  }
+  return out;
+}
+
+function makeSessionCookie(token, req, clear = false) {
+  const proto = String(req.headers['x-forwarded-proto'] || '').toLowerCase();
+  const secure = proto.includes('https') ? '; Secure' : '';
+  if (clear) {
+    return `autoshop_sid=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}`;
+  }
+  return `autoshop_sid=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${7 * 86400}${secure}`;
+}
+
+function safeNextPath(raw, fallback) {
+  const s = String(raw || '').trim();
+  if (!s || !s.startsWith('/') || s.startsWith('//')) return fallback;
+  return s;
+}
+
+function safeEqual(a, b) {
+  const bufA = Buffer.from(String(a || ''), 'utf8');
+  const bufB = Buffer.from(String(b || ''), 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+function sendJson(res, status, data, extraHeaders = {}) {
   const body = JSON.stringify(data);
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Content-Length': Buffer.byteLength(body),
+    ...extraHeaders,
   });
   res.end(body);
 }
@@ -75,6 +113,91 @@ function createApp(customConfig = {}) {
     try {
       const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
       const pathname = url.pathname;
+      const cookies = parseCookies(req);
+      const session = cookies.autoshop_sid ? store.getSession(cookies.autoshop_sid) : null;
+
+      if (req.method === 'GET' && pathname === '/api/auth/me') {
+        if (!session) {
+          return sendJson(res, 200, { authenticated: false, user: null });
+        }
+        return sendJson(res, 200, {
+          authenticated: true,
+          user: { id: session.userId, name: session.name, email: session.email, role: session.role },
+          dashboardUrl: session.role === 'admin' ? '/admin' : '/customer',
+        });
+      }
+
+      if (req.method === 'POST' && pathname === '/api/auth/register') {
+        const body = await readJsonBody(req);
+        const result = store.registerUser({
+          name: body.name,
+          email: body.email,
+          password: body.password,
+        });
+        if (result.error) {
+          return sendJson(res, 400, { error: result.error });
+        }
+        const sess = store.createSession(result.user);
+        return sendJson(
+          res,
+          201,
+          { ok: true, user: result.user, redirectTo: '/customer' },
+          { 'Set-Cookie': makeSessionCookie(sess.token, req) }
+        );
+      }
+
+      if (req.method === 'POST' && pathname === '/api/auth/login') {
+        const body = await readJsonBody(req);
+        const id = String(body.identifier || body.email || '').trim().toLowerCase();
+        const password = String(body.password || '');
+        if (!id || !password) {
+          return sendJson(res, 400, { error: 'Vui lòng nhập tài khoản và mật khẩu.' });
+        }
+
+        const adminPass = String(cfg.adminPassword || cfg.adminToken);
+        const isAdminId = id === cfg.adminUsername.toLowerCase() || id === 'admin@autoshop.local';
+        if (isAdminId && safeEqual(password, adminPass)) {
+          const adminUser = { id: 'ADMIN', name: 'Quản trị viên', email: cfg.adminUsername, role: 'admin' };
+          const sess = store.createSession(adminUser);
+          return sendJson(
+            res,
+            200,
+            { ok: true, user: adminUser, redirectTo: safeNextPath(body.next, '/admin') },
+            { 'Set-Cookie': makeSessionCookie(sess.token, req) }
+          );
+        }
+
+        const customer = store.authenticateCustomer({ email: id, password });
+        if (!customer) {
+          return sendJson(res, 401, { error: 'Sai tài khoản hoặc mật khẩu.' });
+        }
+        const sess = store.createSession(customer);
+        return sendJson(
+          res,
+          200,
+          { ok: true, user: customer, redirectTo: safeNextPath(body.next, '/customer') },
+          { 'Set-Cookie': makeSessionCookie(sess.token, req) }
+        );
+      }
+
+      if (req.method === 'POST' && pathname === '/api/auth/logout') {
+        if (cookies.autoshop_sid) store.deleteSession(cookies.autoshop_sid);
+        return sendJson(
+          res,
+          200,
+          { ok: true, redirectTo: '/login?logged_out=1' },
+          { 'Set-Cookie': makeSessionCookie('', req, true) }
+        );
+      }
+
+      if (req.method === 'GET' && pathname === '/logout') {
+        if (cookies.autoshop_sid) store.deleteSession(cookies.autoshop_sid);
+        res.writeHead(302, {
+          Location: '/login?logged_out=1',
+          'Set-Cookie': makeSessionCookie('', req, true),
+        });
+        return res.end();
+      }
 
       if (req.method === 'GET' && pathname === '/api/health') {
         const treasury = store.getTreasury();
@@ -112,9 +235,10 @@ function createApp(customConfig = {}) {
 
       if (req.method === 'POST' && pathname === '/api/orders') {
         const body = await readJsonBody(req);
+        const customerEmail = body.customerEmail || (session && session.role === 'customer' ? session.email : '');
         const order = store.createOrder({
           productId: body.productId,
-          customerEmail: body.customerEmail,
+          customerEmail,
           promoCode: body.promoCode,
           paymentMethod: cfg.bankAccount ? 'VIETQR' : 'SANDBOX_NO_BANK',
         });
@@ -233,7 +357,8 @@ function createApp(customConfig = {}) {
 
       if (pathname.startsWith('/api/admin/')) {
         const token = req.headers['x-admin-token'] || url.searchParams.get('token');
-        if (token !== cfg.adminToken) {
+        const isAdminSession = Boolean(session && session.role === 'admin');
+        if (token !== cfg.adminToken && !isAdminSession) {
           return sendJson(res, 401, { error: 'Unauthorized admin token' });
         }
 
@@ -330,6 +455,10 @@ function createApp(customConfig = {}) {
       if (req.method === 'GET' && (pathname === '/customer' || pathname === '/customer.html')) {
         store.recordVisit('customer');
         return sendFile(res, path.join(cfg.publicDir, 'customer.html'), 'text/html; charset=utf-8');
+      }
+
+      if (req.method === 'GET' && (pathname === '/login' || pathname === '/login.html' || pathname === '/register')) {
+        return sendFile(res, path.join(cfg.publicDir, 'login.html'), 'text/html; charset=utf-8');
       }
 
       if (req.method === 'GET' && (pathname === '/admin' || pathname === '/admin.html')) {
