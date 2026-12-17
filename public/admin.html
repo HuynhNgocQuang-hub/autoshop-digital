@@ -121,7 +121,7 @@
       });
       document.getElementById('ordersBody').innerHTML = filtered.length ? filtered.map(o => `
         <tr>
-          <td>${escHtml(o.orderCode)}</td>
+          <td>${escHtml(o.orderCode)}${o.promoCode ? ` <span class="badge">${escHtml(o.promoCode)}</span>` : ''}</td>
           <td>${escHtml(o.productName)}</td>
           <td>${o.customerEmail ? escHtml(o.customerEmail) : '<span style="color:#6b7280">—</span>'}</td>
           <td>${fmt(o.amountVnd)}</td>
@@ -162,8 +162,10 @@
       if (data.pendingOrdersCount > 0) {
         alertBox.style.display = 'flex';
         document.getElementById('pendingAlertText').textContent = `⏳ Có ${data.pendingOrdersCount} đơn đang chờ xác nhận chuyển khoản MoMo.`;
+        document.title = `(${data.pendingOrdersCount} chờ) AutoShop Admin`;
       } else {
         alertBox.style.display = 'none';
+        document.title = 'AutoShop — Survival Treasury & Admin';
       }
       cachedOrders = data.orders || [];
       renderOrders();
