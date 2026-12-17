@@ -22,17 +22,18 @@
 > 2. **Tạo tin nhắn chốt đơn / gửi STK / nhắc thanh toán trong 3 giây**: https://remarks-moss-sentence-bath.trycloudflare.com/tools/quick-reply
 > 3. **Tạo thẻ chuyển khoản VietQR / MoMo kèm số tiền & nội dung**: https://remarks-moss-sentence-bath.trycloudflare.com/tools/vietqr-card
 >
-> Hoàn toàn miễn phí, không cần đăng nhập. Anh chị em nào cần luôn **bộ VietQR POS offline + Script xuất hóa đơn Python + BioShop + 30 Prompt AI bán hàng** dùng trọn đời không tốn phí tháng (chỉ từ `31.200đ` • Full Combo 4 món chỉ `103.200đ` khi nhập mã `LAUNCH20`) thì xem thêm ở trang chủ nhé:
+> Hoàn toàn miễn phí, không cần đăng nhập. Anh chị em nào cần luôn **bộ 5 công cụ offline (VietQR POS + Script xuất hóa đơn Python + BioShop + 30 Prompt AI + Quản Lý Kho SKU)** dùng trọn đời không tốn phí tháng (chỉ từ `31.200đ` • Full Combo 5 món chỉ `103.200đ` khi nhập mã `LAUNCH20`) thì xem thêm ở trang chủ nhé:
 > 👉 https://remarks-moss-sentence-bath.trycloudflare.com/?promo=LAUNCH20
 
 ### Bài 2 — Threads / Facebook cá nhân
-> Bán hàng online ngại nhất đóng tiền app quản lý hàng tháng. Mình đóng gói sẵn trọn bộ 4 công cụ nhẹ — trả 1 lần dùng vĩnh viễn:
+> Bán hàng online ngại nhất đóng tiền app quản lý hàng tháng. Mình đóng gói sẵn trọn bộ 5 công cụ nhẹ — trả 1 lần dùng vĩnh viễn:
 > • VietQR POS tạo mã QR Ngân hàng/MoMo + sổ đơn offline (`59k`)
 > • Bộ script Python xuất hóa đơn hàng loạt + tổng hợp lãi lỗ (`89k`)
 > • Trang BioShop Link-in-Bio tích hợp VietQR (`49k`)
 > • Bộ 30+ Prompt AI viết hook TikTok, SEO Shopee & chốt đơn (`39k`)
+> • Sổ Quản Lý Kho & Nhập Hàng theo SKU + cảnh báo sắp hết (`49k`)
 >
-> Lấy **Full Combo 4-in-1** (`129k`) hoặc mua lẻ bằng link ưu đãi giảm thêm 20% (`LAUNCH20`):
+> Lấy **Full Combo 5-in-1** (`129k` — tiết kiệm 55%) hoặc mua lẻ bằng link ưu đãi giảm thêm 20% (`LAUNCH20`):
 > 👉 https://remarks-moss-sentence-bath.trycloudflare.com/?promo=LAUNCH20
 
 ### Bài 3 — Kịch bản Video ngắn 30s (TikTok / Reels / Shorts)
@@ -45,4 +46,4 @@
 > • Tính lãi sàn: https://remarks-moss-sentence-bath.trycloudflare.com/tools/profit-calculator
 > • Tạo tin chốt đơn: https://remarks-moss-sentence-bath.trycloudflare.com/tools/quick-reply
 > • Tạo thẻ VietQR: https://remarks-moss-sentence-bath.trycloudflare.com/tools/vietqr-card
-> Ai muốn lấy bộ công cụ offline đầy đủ + 30 Prompt AI bán hàng (từ `31.2k`, trọn bộ 4 món `103.2k`) thì dùng link giảm 20% này nha: https://remarks-moss-sentence-bath.trycloudflare.com/?promo=LAUNCH20
+> Ai muốn lấy bộ công cụ offline đầy đủ + Quản lý kho + 30 Prompt AI bán hàng (từ `31.2k`, trọn bộ 5 món `103.2k`) thì dùng link giảm 20% này nha: https://remarks-moss-sentence-bath.trycloudflare.com/?promo=LAUNCH20
