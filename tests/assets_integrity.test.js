@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 const { CATALOG } = require('../src/store');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -42,4 +43,13 @@ test('all catalog product zip bundles exist and have valid PK headers', () => {
     fs.closeSync(fd);
     assert.equal(buf.toString(), 'PK', `Invalid zip header in ${product.bundleFile}`);
   }
+});
+
+test('all Python automation scripts pass Python 3 AST syntax verification', () => {
+  const pyCode = [
+    "import ast, pathlib",
+    "files = ['scripts/build_bundles.py', 'products/shop-automation-pack/csv_to_invoices.py', 'products/shop-automation-pack/profit_summary.py']",
+    "[ast.parse(pathlib.Path(f).read_text(encoding='utf-8'), filename=f) for f in files]",
+  ].join('\n');
+  assert.doesNotThrow(() => execFileSync('python', ['-c', pyCode], { cwd: ROOT }));
 });
