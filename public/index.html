@@ -125,7 +125,7 @@
     </div>
   </section>
 
-  <div class="modal-bg" id="modalBg">
+  <div class="modal-bg" id="modalBg" onclick="if(event.target===this)closeModal()">
     <div class="modal">
       <div style="display:flex;justify-content:space-between;align-items:center">
         <h3 style="margin:0" id="mTitle">Thanh toán đơn hàng</h3>
@@ -155,6 +155,7 @@
       document.getElementById('catalog').innerHTML = catalogProducts.map(p => {
         const finalPrice = activePromo ? Math.max(1000, Math.round(p.priceVnd * (100 - activePromo.discountPct) / 100)) : p.priceVnd;
         const strikePrice = activePromo ? p.priceVnd : p.compareAtVnd;
+        const savedVnd = strikePrice && strikePrice > finalPrice ? strikePrice - finalPrice : 0;
         return `
         <div id="card-${p.slug}" class="card" style="${p.badge ? 'border-color:#22c55e;box-shadow:0 0 0 1px rgba(34,197,94,0.2)' : ''}">
           <div>
@@ -168,6 +169,7 @@
             <div>
               ${strikePrice ? `<div style="font-size:0.8rem;color:var(--muted);text-decoration:line-through">${fmt(strikePrice)}</div>` : ''}
               <div class="price">${fmt(finalPrice)}</div>
+              ${savedVnd > 0 ? `<div style="font-size:0.74rem;color:#86efac;font-weight:600">Tiết kiệm ${fmt(savedVnd)}</div>` : ''}
             </div>
             <div style="display:flex;gap:8px">
               ${p.slug !== 'autoshop-combo-all' ? `<a href="/preview/${p.slug}" target="_blank" style="padding:10px 12px;border-radius:10px;border:1px solid var(--border);color:var(--text);text-decoration:none;font-size:0.85rem">Demo</a>` : ''}
@@ -278,6 +280,7 @@
       if (pollTimer) clearInterval(pollTimer);
       document.getElementById('modalBg').style.display = 'none';
     }
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
 
     async function lookupOrder() {
       const code = document.getElementById('lookupCode').value.trim().toUpperCase();
