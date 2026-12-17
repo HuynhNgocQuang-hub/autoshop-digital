@@ -61,8 +61,9 @@ d:\Shop
 │   ├── store.js                 # Quản lý catalog, đơn hàng, chi phí, treasury và ghi file an toàn
 │   └── server.js                # HTTP server, REST API, VietQR URL builder, preview & download stream
 ├── worker/
-│   ├── index.js                 # Phiên bản Cloudflare Workers 24/7 (D1 State + KV Assets + JWT + OAuth2)
-│   └── package.json             # Khai báo ESM module cho Worker
+│   ├── cloudflare.config.ts     # Cấu hình `cf deploy` (Worker `shoptoolngocquang`, D1, KV, secrets)
+│   ├── index.js                 # Phiên bản Cloudflare Workers 24/7 (`https://shoptoolngocquang.huynhngocquang02092005.workers.dev`)
+│   └── package.json             # Khai báo ESM module cho Worker & devDependency `cf`
 └── tests/
     ├── server.test.js           # Test end-to-end (health -> order -> webhook -> zip download -> profit)
     └── worker.test.js           # Test Cloudflare Worker với mock D1 + KV, JWT, Google OAuth2 & bảo trì
