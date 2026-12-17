@@ -79,10 +79,11 @@ d:\Shop
 
 ## 4. API & Luồng hoạt động chi tiết
 
-### Authentication & Session Endpoints
-- `GET /login` & `GET /register` — Trang **Đăng nhập / Đăng ký** (`public/login.html`).
-- `GET /logout` — Xóa session cookie `autoshop_sid` và chuyển hướng `/login?logged_out=1`.
-- `GET /api/auth/me`, `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout` — Quản lý tài khoản Customer (`scrypt` + `timingSafeEqual`) và phiên Admin qua `HttpOnly` cookie `autoshop_sid`.
+### Authentication & Session Endpoints (HS256 JWT + Google OAuth2)
+- `GET /login` & `GET /register` — Trang **Đăng nhập / Đăng ký** (`public/login.html`, hỗ trợ cả Email/Mật khẩu và nút **Google OAuth2**).
+- `GET /api/auth/google` & `GET /api/auth/google/callback` — Luồng Google OAuth2 (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `GOOGLE_ADMIN_EMAILS`).
+- `GET /logout` — Thu hồi JWT (`jti` blacklist), xóa cookie `autoshop_jwt` và chuyển hướng `/login?logged_out=1`.
+- `GET /api/auth/me`, `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout` — Cấp & thu hồi **HS256 JWT** (`src/jwt.js`, trả về cả `HttpOnly` cookie `autoshop_jwt` lẫn `accessToken` Bearer).
 
 ### Public Endpoints (Guest & Customer)
 - `GET /` & `GET /guest` — Trang **Guest** (`public/index.html`, không chứa link `/admin`).
@@ -105,7 +106,8 @@ d:\Shop
 - `GET /admin` — Trang quản trị Treasury (`public/admin.html`).
 - `GET /api/admin/treasury` — Yêu cầu header `x-admin-token` (hoặc query `?token=`). Trả về doanh thu, chi phí, lợi nhuận ròng, danh sách đơn và log sự kiện.
 - `POST /api/admin/orders/:orderCode/confirm` — Yêu cầu `x-admin-token`. Xác nhận thủ công một đơn đang `PENDING`.
-- `POST /api/admin/expenses` — Yêu cầu `x-admin-token`. Ghi nhận chi phí vận hành (`{ title, amountVnd, category }`).
+- `POST /api/admin/expenses` — Yêu cầu `x-admin-token` hoặc JWT Admin. Ghi nhận chi phí vận hành (`{ title, amountVnd, category }`).
+- `POST /api/admin/maintenance` — Bật / tắt **Chế độ Bảo Trì Website** (`{ enabled, message }`): trả `HTTP 503` cho khách & public API, vẫn giữ `/api/health`, `/login`, `/admin` và Admin JWT hoạt động bình thường.
 
 ---
 

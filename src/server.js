@@ -6,6 +6,7 @@ const { URL } = require('node:url');
 const { getConfig } = require('./config');
 const { createStore } = require('./store');
 const { parsePaymentWebhook } = require('./payment_parser');
+const { signJwt, verifyJwt } = require('./jwt');
 
 function parseCookies(req) {
   const out = {};
@@ -21,13 +22,73 @@ function parseCookies(req) {
   return out;
 }
 
-function makeSessionCookie(token, req, clear = false) {
+function makeCookie(name, value, req, maxAgeSec) {
   const proto = String(req.headers['x-forwarded-proto'] || '').toLowerCase();
   const secure = proto.includes('https') ? '; Secure' : '';
-  if (clear) {
-    return `autoshop_sid=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}`;
+  if (!maxAgeSec || maxAgeSec <= 0) {
+    return `${name}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}`;
   }
-  return `autoshop_sid=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${7 * 86400}${secure}`;
+  return `${name}=${encodeURIComponent(value)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSec}${secure}`;
+}
+
+function getPublicOrigin(req, url) {
+  const proto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim();
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || url.host || 'localhost').split(',')[0].trim();
+  return `${proto}://${host}`;
+}
+
+function escHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function renderMaintenanceHtml(shopName, message, supportZalo) {
+  const digits = String(supportZalo || '').replace(/[^\d]/g, '');
+  const zaloBtn = digits
+    ? `<a href="https://zalo.me/${digits}" target="_blank" rel="noopener" style="display:inline-block;margin-top:14px;background:#0068ff;color:#fff;padding:10px 18px;border-radius:10px;text-decoration:none;font-weight:700">💬 Liên hệ hỗ trợ Zalo</a>`
+    : '';
+  return `<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escHtml(shopName)} — Đang bảo trì</title>
+</head>
+<body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#090d16;color:#f9fafb;font-family:system-ui,-apple-system,sans-serif;padding:20px">
+  <div style="max-width:480px;width:100%;background:#111827;border:1px solid #374151;border-radius:16px;padding:28px;text-align:center">
+    <div style="font-size:2.2rem;margin-bottom:10px">🛠️</div>
+    <h1 style="margin:0 0 10px;font-size:1.35rem">${escHtml(shopName)} đang bảo trì</h1>
+    <p style="margin:0;color:#cbd5e1;line-height:1.6">${escHtml(message)}</p>
+    ${zaloBtn}
+    <div style="margin-top:16px"><a href="/login" style="color:#94a3b8;font-size:0.84rem;text-decoration:none">Đăng nhập tài khoản →</a></div>
+  </div>
+</body>
+</html>`;
+}
+
+async function exchangeGoogleCode({ code, clientId, clientSecret, redirectUri }) {
+  const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      code,
+      client_id: clientId,
+      client_secret: clientSecret,
+      redirect_uri: redirectUri,
+      grant_type: 'authorization_code',
+    }).toString(),
+  });
+  const tokenData = await tokenRes.json();
+  if (!tokenRes.ok || !tokenData.access_token) {
+    throw new Error(tokenData.error_description || 'Google token exchange failed');
+  }
+  const userRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+    headers: { Authorization: `Bearer ${tokenData.access_token}` },
+  });
+  const profile = await userRes.json();
+  if (!userRes.ok || !profile.email) {
+    throw new Error('Failed to load Google user profile');
+  }
+  return profile;
 }
 
 function safeNextPath(raw, fallback) {
@@ -108,22 +169,66 @@ function createApp(customConfig = {}) {
   const cfg = { ...getConfig(), ...customConfig };
   const store = createStore(cfg.dataDir);
   const startedAt = Date.now();
+  const jwtSecret = String(cfg.jwtSecret || cfg.webhookSecret || 'autoshop-jwt-secret');
+  const googleEnabled = Boolean(cfg.googleClientId && cfg.googleClientSecret);
+
+  function issueAuthJwt(user) {
+    return signJwt(
+      {
+        sub: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        provider: user.provider || 'local',
+      },
+      jwtSecret,
+      7 * 86400
+    );
+  }
 
   const server = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
       const pathname = url.pathname;
       const cookies = parseCookies(req);
-      const session = cookies.autoshop_sid ? store.getSession(cookies.autoshop_sid) : null;
+      const authHeader = String(req.headers.authorization || '');
+      const bearerMatch = authHeader.match(/^Bearer\s+(.+)$/i);
+      const rawJwt = bearerMatch ? bearerMatch[1].trim() : cookies.autoshop_jwt || '';
+      const jwtPayload = rawJwt ? verifyJwt(rawJwt, jwtSecret) : null;
+      const authUser =
+        jwtPayload && !store.isJwtRevoked(jwtPayload.jti)
+          ? {
+              id: jwtPayload.sub,
+              name: jwtPayload.name,
+              email: jwtPayload.email,
+              role: jwtPayload.role,
+              provider: jwtPayload.provider || 'local',
+              jti: jwtPayload.jti,
+              exp: jwtPayload.exp,
+            }
+          : null;
 
       if (req.method === 'GET' && pathname === '/api/auth/me') {
-        if (!session) {
-          return sendJson(res, 200, { authenticated: false, user: null });
+        if (!authUser) {
+          return sendJson(res, 200, {
+            authenticated: false,
+            user: null,
+            authType: 'JWT',
+            googleEnabled,
+          });
         }
         return sendJson(res, 200, {
           authenticated: true,
-          user: { id: session.userId, name: session.name, email: session.email, role: session.role },
-          dashboardUrl: session.role === 'admin' ? '/admin' : '/customer',
+          authType: 'JWT',
+          googleEnabled,
+          user: {
+            id: authUser.id,
+            name: authUser.name,
+            email: authUser.email,
+            role: authUser.role,
+            provider: authUser.provider,
+          },
+          dashboardUrl: authUser.role === 'admin' ? '/admin' : '/customer',
         });
       }
 
@@ -137,12 +242,12 @@ function createApp(customConfig = {}) {
         if (result.error) {
           return sendJson(res, 400, { error: result.error });
         }
-        const sess = store.createSession(result.user);
+        const token = issueAuthJwt(result.user);
         return sendJson(
           res,
           201,
-          { ok: true, user: result.user, redirectTo: '/customer' },
-          { 'Set-Cookie': makeSessionCookie(sess.token, req) }
+          { ok: true, user: result.user, accessToken: token, tokenType: 'Bearer', redirectTo: '/customer' },
+          { 'Set-Cookie': makeCookie('autoshop_jwt', token, req, 7 * 86400) }
         );
       }
 
@@ -157,13 +262,13 @@ function createApp(customConfig = {}) {
         const adminPass = String(cfg.adminPassword || cfg.adminToken);
         const isAdminId = id === cfg.adminUsername.toLowerCase() || id === 'admin@autoshop.local';
         if (isAdminId && safeEqual(password, adminPass)) {
-          const adminUser = { id: 'ADMIN', name: 'Quản trị viên', email: cfg.adminUsername, role: 'admin' };
-          const sess = store.createSession(adminUser);
+          const adminUser = { id: 'ADMIN', name: 'Quản trị viên', email: cfg.adminUsername, role: 'admin', provider: 'local' };
+          const token = issueAuthJwt(adminUser);
           return sendJson(
             res,
             200,
-            { ok: true, user: adminUser, redirectTo: safeNextPath(body.next, '/admin') },
-            { 'Set-Cookie': makeSessionCookie(sess.token, req) }
+            { ok: true, user: adminUser, accessToken: token, tokenType: 'Bearer', redirectTo: safeNextPath(body.next, '/admin') },
+            { 'Set-Cookie': makeCookie('autoshop_jwt', token, req, 7 * 86400) }
           );
         }
 
@@ -171,32 +276,116 @@ function createApp(customConfig = {}) {
         if (!customer) {
           return sendJson(res, 401, { error: 'Sai tài khoản hoặc mật khẩu.' });
         }
-        const sess = store.createSession(customer);
+        const token = issueAuthJwt(customer);
         return sendJson(
           res,
           200,
-          { ok: true, user: customer, redirectTo: safeNextPath(body.next, '/customer') },
-          { 'Set-Cookie': makeSessionCookie(sess.token, req) }
+          { ok: true, user: customer, accessToken: token, tokenType: 'Bearer', redirectTo: safeNextPath(body.next, '/customer') },
+          { 'Set-Cookie': makeCookie('autoshop_jwt', token, req, 7 * 86400) }
         );
       }
 
       if (req.method === 'POST' && pathname === '/api/auth/logout') {
+        if (authUser && authUser.jti) store.revokeJwt(authUser.jti, authUser.exp);
         if (cookies.autoshop_sid) store.deleteSession(cookies.autoshop_sid);
         return sendJson(
           res,
           200,
           { ok: true, redirectTo: '/login?logged_out=1' },
-          { 'Set-Cookie': makeSessionCookie('', req, true) }
+          { 'Set-Cookie': [makeCookie('autoshop_jwt', '', req, 0), makeCookie('autoshop_sid', '', req, 0)] }
         );
       }
 
       if (req.method === 'GET' && pathname === '/logout') {
+        if (authUser && authUser.jti) store.revokeJwt(authUser.jti, authUser.exp);
         if (cookies.autoshop_sid) store.deleteSession(cookies.autoshop_sid);
         res.writeHead(302, {
           Location: '/login?logged_out=1',
-          'Set-Cookie': makeSessionCookie('', req, true),
+          'Set-Cookie': [makeCookie('autoshop_jwt', '', req, 0), makeCookie('autoshop_sid', '', req, 0)],
         });
         return res.end();
+      }
+
+      if (req.method === 'GET' && pathname === '/api/auth/google') {
+        if (!googleEnabled) {
+          res.writeHead(302, { Location: '/login?error=google_not_configured' });
+          return res.end();
+        }
+        const nonce = crypto.randomBytes(16).toString('hex');
+        const nextUrl = safeNextPath(url.searchParams.get('next'), '/customer');
+        const stateJwt = signJwt({ nonce, next: nextUrl }, jwtSecret, 600);
+        const redirectUri = cfg.googleRedirectUri || `${getPublicOrigin(req, url)}/api/auth/google/callback`;
+        const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+        authUrl.searchParams.set('client_id', cfg.googleClientId);
+        authUrl.searchParams.set('redirect_uri', redirectUri);
+        authUrl.searchParams.set('response_type', 'code');
+        authUrl.searchParams.set('scope', 'openid email profile');
+        authUrl.searchParams.set('state', stateJwt);
+        authUrl.searchParams.set('prompt', 'select_account');
+        res.writeHead(302, {
+          Location: authUrl.toString(),
+          'Set-Cookie': makeCookie('autoshop_oauth_state', nonce, req, 600),
+        });
+        return res.end();
+      }
+
+      if (req.method === 'GET' && pathname === '/api/auth/google/callback') {
+        if (url.searchParams.get('error')) {
+          res.writeHead(302, {
+            Location: '/login?error=google_cancelled',
+            'Set-Cookie': makeCookie('autoshop_oauth_state', '', req, 0),
+          });
+          return res.end();
+        }
+        const code = url.searchParams.get('code') || '';
+        const stateToken = url.searchParams.get('state') || '';
+        const stateData = verifyJwt(stateToken, jwtSecret);
+        if (!code || !stateData || !stateData.nonce || !safeEqual(stateData.nonce, cookies.autoshop_oauth_state || '')) {
+          res.writeHead(302, {
+            Location: '/login?error=google_state_invalid',
+            'Set-Cookie': makeCookie('autoshop_oauth_state', '', req, 0),
+          });
+          return res.end();
+        }
+        try {
+          const redirectUri = cfg.googleRedirectUri || `${getPublicOrigin(req, url)}/api/auth/google/callback`;
+          const exchangeFn = cfg.googleOAuthExchange || exchangeGoogleCode;
+          const profile = await exchangeFn({
+            code,
+            clientId: cfg.googleClientId,
+            clientSecret: cfg.googleClientSecret,
+            redirectUri,
+          });
+          if (!profile || !profile.email || profile.email_verified === false) {
+            throw new Error('Google email not verified');
+          }
+          const user = store.upsertOAuthUser({
+            provider: 'google',
+            providerId: profile.sub || '',
+            email: profile.email,
+            name: profile.name || '',
+            avatar: profile.picture || '',
+          });
+          if (cfg.googleAdminEmails.includes(user.email.toLowerCase())) {
+            user.role = 'admin';
+          }
+          const token = issueAuthJwt(user);
+          const fallbackDest = user.role === 'admin' ? '/admin' : '/customer';
+          res.writeHead(302, {
+            Location: safeNextPath(stateData.next, fallbackDest),
+            'Set-Cookie': [
+              makeCookie('autoshop_jwt', token, req, 7 * 86400),
+              makeCookie('autoshop_oauth_state', '', req, 0),
+            ],
+          });
+          return res.end();
+        } catch {
+          res.writeHead(302, {
+            Location: '/login?error=google_failed',
+            'Set-Cookie': makeCookie('autoshop_oauth_state', '', req, 0),
+          });
+          return res.end();
+        }
       }
 
       if (req.method === 'GET' && pathname === '/api/health') {
@@ -210,6 +399,7 @@ function createApp(customConfig = {}) {
           uptimeSec: Math.floor((Date.now() - startedAt) / 1000),
           bankConfigured: Boolean(cfg.bankAccount),
           bundlesReady,
+          maintenanceMode: Boolean(treasury.maintenance && treasury.maintenance.enabled),
           treasury: {
             paidOrdersCount: treasury.paidOrdersCount,
             totalRevenueVnd: treasury.totalRevenueVnd,
@@ -217,6 +407,42 @@ function createApp(customConfig = {}) {
             netProfitVnd: treasury.netProfitVnd,
           },
         });
+      }
+
+      const maint = store.getMaintenance();
+      const isAdminUser = Boolean(authUser && authUser.role === 'admin');
+      if (maint.enabled && !isAdminUser) {
+        const isPublicApi =
+          pathname === '/api/products' ||
+          pathname.startsWith('/api/promo/') ||
+          pathname === '/api/orders' ||
+          pathname.startsWith('/api/orders/') ||
+          pathname.startsWith('/api/customer/') ||
+          pathname.startsWith('/download/');
+        if (isPublicApi) {
+          return sendJson(res, 503, {
+            error: 'Hệ thống đang bảo trì',
+            maintenance: true,
+            message: maint.message,
+          });
+        }
+        const isPublicPage =
+          pathname === '/' ||
+          pathname === '/index.html' ||
+          pathname === '/guest' ||
+          pathname === '/customer' ||
+          pathname === '/customer.html' ||
+          pathname.startsWith('/tools/') ||
+          pathname.startsWith('/preview/');
+        if (isPublicPage) {
+          const html = renderMaintenanceHtml(cfg.shopName, maint.message, cfg.supportZalo);
+          res.writeHead(503, {
+            'Content-Type': 'text/html; charset=utf-8',
+            'Content-Length': Buffer.byteLength(html),
+            'Retry-After': '300',
+          });
+          return res.end(html);
+        }
       }
 
       if (req.method === 'GET' && pathname === '/api/products') {
@@ -235,7 +461,7 @@ function createApp(customConfig = {}) {
 
       if (req.method === 'POST' && pathname === '/api/orders') {
         const body = await readJsonBody(req);
-        const customerEmail = body.customerEmail || (session && session.role === 'customer' ? session.email : '');
+        const customerEmail = body.customerEmail || (authUser && authUser.role === 'customer' ? authUser.email : '');
         const order = store.createOrder({
           productId: body.productId,
           customerEmail,
@@ -357,9 +583,18 @@ function createApp(customConfig = {}) {
 
       if (pathname.startsWith('/api/admin/')) {
         const token = req.headers['x-admin-token'] || url.searchParams.get('token');
-        const isAdminSession = Boolean(session && session.role === 'admin');
-        if (token !== cfg.adminToken && !isAdminSession) {
+        const isAdminJwt = Boolean(authUser && authUser.role === 'admin');
+        if (token !== cfg.adminToken && !isAdminJwt) {
           return sendJson(res, 401, { error: 'Unauthorized admin token' });
+        }
+
+        if (req.method === 'POST' && pathname === '/api/admin/maintenance') {
+          const body = await readJsonBody(req);
+          const maintenance = store.setMaintenance({
+            enabled: Boolean(body.enabled),
+            message: body.message,
+          });
+          return sendJson(res, 200, { ok: true, maintenance });
         }
 
         if (req.method === 'GET' && pathname === '/api/admin/treasury') {

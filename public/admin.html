@@ -47,6 +47,17 @@
     </div>
 
     <div id="adminContent">
+    <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <div style="flex:1;min-width:260px">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px">
+          <strong style="font-size:1.02rem">Chế độ Bảo Trì Website</strong>
+          <span id="maintBadge" class="badge">Đang kiểm tra...</span>
+        </div>
+        <input id="maintMsg" placeholder="Thông báo bảo trì hiển thị cho khách..." style="width:100%" />
+      </div>
+      <button id="maintToggleBtn" onclick="toggleMaintenance()" style="background:#f59e0b;color:#0f172a">🛠 Bật chế độ bảo trì</button>
+    </div>
+
     <div id="pendingAlert" style="display:none;background:#422006;border:1px solid #854d0e;color:#fde68a;border-radius:12px;padding:12px 16px;margin-bottom:16px;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
       <span id="pendingAlertText"></span>
       <button onclick="filterPending()" style="background:#f59e0b;color:#0f172a">Xem đơn PENDING</button>
@@ -116,6 +127,7 @@
     const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     let token = sessionStorage.getItem('autoshop_admin_token') || '';
     let cachedOrders = [];
+    let maintEnabled = false;
     document.getElementById('tokenInput').value = token;
 
     function authHeaders(extra = {}) {
@@ -182,6 +194,29 @@
       document.getElementById('authGate').style.display = 'none';
       document.getElementById('adminContent').style.display = 'block';
       const data = await res.json();
+      const maint = data.maintenance || { enabled: false, message: '' };
+      maintEnabled = Boolean(maint.enabled);
+      const maintBadge = document.getElementById('maintBadge');
+      const maintMsgInput = document.getElementById('maintMsg');
+      const maintBtn = document.getElementById('maintToggleBtn');
+      if (maintBadge && maintMsgInput && maintBtn) {
+        if (!maintMsgInput.value) maintMsgInput.value = maint.message || '';
+        if (maintEnabled) {
+          maintBadge.textContent = '🟠 ĐANG BẬT BẢO TRÌ (503)';
+          maintBadge.style.background = '#78350f';
+          maintBadge.style.color = '#fde68a';
+          maintBtn.textContent = '✅ Tắt bảo trì (Mở lại web)';
+          maintBtn.style.background = '#22c55e';
+          maintBtn.style.color = '#052e16';
+        } else {
+          maintBadge.textContent = '🟢 Đang mở bán bình thường';
+          maintBadge.style.background = '#14532d';
+          maintBadge.style.color = '#86efac';
+          maintBtn.textContent = '🛠 Bật chế độ bảo trì';
+          maintBtn.style.background = '#f59e0b';
+          maintBtn.style.color = '#0f172a';
+        }
+      }
       document.getElementById('rev').textContent = fmt(data.totalRevenueVnd);
       document.getElementById('exp').textContent = fmt(data.totalExpensesVnd);
       document.getElementById('net').textContent = fmt(data.netProfitVnd);
@@ -251,6 +286,16 @@
     function filterPending() {
       document.getElementById('statusFilter').value = 'PENDING';
       renderOrders();
+    }
+
+    async function toggleMaintenance() {
+      const message = document.getElementById('maintMsg').value.trim();
+      await fetch('/api/admin/maintenance', {
+        method: 'POST',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ enabled: !maintEnabled, message })
+      });
+      refresh();
     }
 
     refresh();

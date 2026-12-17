@@ -115,6 +115,8 @@ function createStore(dataDir) {
         expenses: [],
         users: [],
         sessions: [],
+        revokedTokens: [],
+        maintenance: { enabled: false, message: 'Hệ thống đang bảo trì nâng cấp, vui lòng quay lại sau ít phút.', updatedAt: null },
         analytics: { home: 0, customer: 0, profitCalculator: 0, quickReply: 0, vietqrCard: 0, previews: 0 },
         logs: [{ at: new Date().toISOString(), event: 'SYSTEM_BOOT', detail: 'Survival store initialized' }],
       };
@@ -124,6 +126,10 @@ function createStore(dataDir) {
     const parsed = JSON.parse(fs.readFileSync(statePath, 'utf8'));
     if (!Array.isArray(parsed.users)) parsed.users = [];
     if (!Array.isArray(parsed.sessions)) parsed.sessions = [];
+    if (!Array.isArray(parsed.revokedTokens)) parsed.revokedTokens = [];
+    if (!parsed.maintenance || typeof parsed.maintenance !== 'object') {
+      parsed.maintenance = { enabled: false, message: 'Hệ thống đang bảo trì nâng cấp, vui lòng quay lại sau ít phút.', updatedAt: null };
+    }
     return parsed;
   }
 
@@ -359,6 +365,7 @@ function createStore(dataDir) {
       totalExpensesVnd,
       netProfitVnd,
       analytics: { ...analytics, totalVisits },
+      maintenance: getMaintenance(),
       productBreakdown,
       orders: state.orders.slice(0, 50),
       expenses: state.expenses.slice(0, 50),
@@ -454,6 +461,97 @@ function createStore(dataDir) {
     return false;
   }
 
+  function revokeJwt(jti, expSec) {
+    if (!jti) return;
+    const state = readState();
+    const nowSec = Math.floor(Date.now() / 1000);
+    state.revokedTokens = state.revokedTokens.filter((t) => Number(t.exp || 0) > nowSec);
+    if (!state.revokedTokens.some((t) => t.jti === jti)) {
+      state.revokedTokens.unshift({ jti, exp: Number(expSec || nowSec + 86400) });
+      state.revokedTokens = state.revokedTokens.slice(0, 500);
+      writeState(state);
+    }
+  }
+
+  function isJwtRevoked(jti) {
+    if (!jti) return false;
+    const state = readState();
+    return state.revokedTokens.some((t) => t.jti === jti);
+  }
+
+  function upsertOAuthUser({ provider = 'google', providerId = '', email, name = '', avatar = '' }) {
+    const cleanEmail = sanitizeText(email, 120).toLowerCase();
+    if (!cleanEmail || !cleanEmail.includes('@')) return null;
+    const cleanName = sanitizeText(name, 80) || cleanEmail.split('@')[0];
+    const cleanProviderId = sanitizeText(providerId, 120);
+    const cleanAvatar = sanitizeText(avatar, 300);
+
+    const state = readState();
+    let user = state.users.find((u) => u.email === cleanEmail);
+    if (user) {
+      user.provider = provider;
+      if (cleanProviderId) user.providerId = cleanProviderId;
+      if (cleanAvatar) user.avatar = cleanAvatar;
+      if (!user.name && cleanName) user.name = cleanName;
+    } else {
+      user = {
+        id: 'USR-' + crypto.randomBytes(4).toString('hex').toUpperCase(),
+        name: cleanName,
+        email: cleanEmail,
+        role: 'customer',
+        provider,
+        providerId: cleanProviderId,
+        avatar: cleanAvatar,
+        createdAt: new Date().toISOString(),
+      };
+      state.users.unshift(user);
+    }
+    state.logs.unshift({
+      at: new Date().toISOString(),
+      event: 'USER_OAUTH_LOGIN',
+      detail: `${user.id} (${cleanEmail}) via ${provider}`,
+    });
+    state.logs = state.logs.slice(0, 100);
+    writeState(state);
+    return {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role || 'customer',
+      provider: user.provider || provider,
+      avatar: user.avatar || '',
+    };
+  }
+
+  function getMaintenance() {
+    const state = readState();
+    const m = state.maintenance || {};
+    return {
+      enabled: Boolean(m.enabled),
+      message: m.message || 'Hệ thống đang bảo trì nâng cấp, vui lòng quay lại sau ít phút.',
+      updatedAt: m.updatedAt || null,
+    };
+  }
+
+  function setMaintenance({ enabled, message }) {
+    const state = readState();
+    const prev = state.maintenance || {};
+    const cleanMsg = message !== undefined ? sanitizeText(message, 240) : prev.message;
+    state.maintenance = {
+      enabled: Boolean(enabled),
+      message: cleanMsg || 'Hệ thống đang bảo trì nâng cấp, vui lòng quay lại sau ít phút.',
+      updatedAt: new Date().toISOString(),
+    };
+    state.logs.unshift({
+      at: new Date().toISOString(),
+      event: 'MAINTENANCE_MODE',
+      detail: state.maintenance.enabled ? `ON — ${state.maintenance.message}` : 'OFF — Website reopened',
+    });
+    state.logs = state.logs.slice(0, 100);
+    writeState(state);
+    return state.maintenance;
+  }
+
   return {
     getProducts,
     getProductById,
@@ -473,6 +571,11 @@ function createStore(dataDir) {
     createSession,
     getSession,
     deleteSession,
+    revokeJwt,
+    isJwtRevoked,
+    upsertOAuthUser,
+    getMaintenance,
+    setMaintenance,
   };
 }
 

@@ -234,7 +234,7 @@ test('AutoShop end-to-end survival flow', async (t) => {
   const badEmailRes = await fetch(`${baseUrl}/api/customer/orders?email=notanemail`);
   assert.equal(badEmailRes.status, 400);
 
-  // 14. Login, Register, Logout & HttpOnly cookie sessions
+  // 14. Login, Register, Logout & HS256 JWT (Cookie + Bearer) + Maintenance toggle
   const loginPageRes = await fetch(`${baseUrl}/login`);
   assert.equal(loginPageRes.status, 200);
   assert.equal((await loginPageRes.text()).includes('/admin'), false);
@@ -245,12 +245,21 @@ test('AutoShop end-to-end survival flow', async (t) => {
     body: JSON.stringify({ name: 'Khách Mới', email: 'newbuyer@example.com', password: 'secret123' }),
   });
   assert.equal(regRes.status, 201);
+  const regData = await regRes.json();
+  assert.ok(regData.accessToken && regData.accessToken.split('.').length === 3);
   const custCookie = (regRes.headers.get('set-cookie') || '').split(';')[0];
-  assert.ok(custCookie.startsWith('autoshop_sid='));
+  assert.ok(custCookie.startsWith('autoshop_jwt='));
 
   const meCust = await (await fetch(`${baseUrl}/api/auth/me`, { headers: { cookie: custCookie } })).json();
   assert.equal(meCust.authenticated, true);
+  assert.equal(meCust.authType, 'JWT');
   assert.equal(meCust.user.role, 'customer');
+
+  const meBearer = await (await fetch(`${baseUrl}/api/auth/me`, {
+    headers: { Authorization: `Bearer ${regData.accessToken}` },
+  })).json();
+  assert.equal(meBearer.authenticated, true);
+  assert.equal(meBearer.user.email, 'newbuyer@example.com');
 
   const custLogoutRes = await fetch(`${baseUrl}/api/auth/logout`, {
     method: 'POST',
@@ -259,6 +268,10 @@ test('AutoShop end-to-end survival flow', async (t) => {
   assert.equal(custLogoutRes.status, 200);
   const meAfterLogout = await (await fetch(`${baseUrl}/api/auth/me`, { headers: { cookie: custCookie } })).json();
   assert.equal(meAfterLogout.authenticated, false);
+  const bearerAfterLogout = await (await fetch(`${baseUrl}/api/auth/me`, {
+    headers: { Authorization: `Bearer ${regData.accessToken}` },
+  })).json();
+  assert.equal(bearerAfterLogout.authenticated, false);
 
   const wrongLogin = await fetch(`${baseUrl}/api/auth/login`, {
     method: 'POST',
@@ -282,13 +295,47 @@ test('AutoShop end-to-end survival flow', async (t) => {
   assert.equal(adminLoginRes.status, 200);
   const adminLoginData = await adminLoginRes.json();
   assert.equal(adminLoginData.redirectTo, '/admin');
+  assert.ok(adminLoginData.accessToken && adminLoginData.accessToken.split('.').length === 3);
   const adminCookie = (adminLoginRes.headers.get('set-cookie') || '').split(';')[0];
-  assert.ok(adminCookie.startsWith('autoshop_sid='));
+  assert.ok(adminCookie.startsWith('autoshop_jwt='));
 
   const adminViaCookie = await fetch(`${baseUrl}/api/admin/treasury`, {
     headers: { cookie: adminCookie },
   });
   assert.equal(adminViaCookie.status, 200);
+
+  // 15. Admin Maintenance Mode Toggle (503 for Guests, 200 for Admin & Health)
+  const maintOnRes = await fetch(`${baseUrl}/api/admin/maintenance`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', cookie: adminCookie },
+    body: JSON.stringify({ enabled: true, message: 'Đang bảo trì hệ thống' }),
+  });
+  assert.equal(maintOnRes.status, 200);
+  assert.equal((await maintOnRes.json()).maintenance.enabled, true);
+
+  const guestMaintRes = await fetch(`${baseUrl}/`);
+  assert.equal(guestMaintRes.status, 503);
+  const guestMaintHtml = await guestMaintRes.text();
+  assert.ok(guestMaintHtml.includes('Đang bảo trì hệ thống'));
+  assert.equal(guestMaintHtml.includes('/admin'), false);
+
+  const apiMaintRes = await fetch(`${baseUrl}/api/products`);
+  assert.equal(apiMaintRes.status, 503);
+
+  const healthDuringMaint = await (await fetch(`${baseUrl}/api/health`)).json();
+  assert.equal(healthDuringMaint.status, 'ALIVE');
+  assert.equal(healthDuringMaint.maintenanceMode, true);
+
+  const adminGuestView = await fetch(`${baseUrl}/`, { headers: { cookie: adminCookie } });
+  assert.equal(adminGuestView.status, 200);
+
+  const maintOffRes = await fetch(`${baseUrl}/api/admin/maintenance`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', cookie: adminCookie },
+    body: JSON.stringify({ enabled: false }),
+  });
+  assert.equal(maintOffRes.status, 200);
+  assert.equal((await fetch(`${baseUrl}/`)).status, 200);
 
   const getLogoutRes = await fetch(`${baseUrl}/logout`, {
     headers: { cookie: adminCookie },
@@ -305,4 +352,63 @@ test('AutoShop end-to-end survival flow', async (t) => {
   const maint = runMaintenance({ dataDir: tempData, bankAccount: '0123456789' });
   assert.ok(fs.existsSync(maint.backupPath));
   assert.ok(fs.existsSync(maint.reportPath));
+});
+
+test('Google OAuth2 login flow issues JWT cookie and rejects invalid state', async (t) => {
+  const tempData = fs.mkdtempSync(path.join(os.tmpdir(), 'autoshop-oauth-'));
+  const { server } = createApp({
+    dataDir: tempData,
+    jwtSecret: 'oauth-test-secret',
+    googleClientId: 'mock-google-client-id',
+    googleClientSecret: 'mock-google-client-secret',
+    googleOAuthExchange: async ({ code }) => {
+      if (code === 'bad-code') throw new Error('Invalid code');
+      return {
+        sub: 'google-sub-12345',
+        email: 'googleuser@gmail.com',
+        email_verified: true,
+        name: 'Google Buyer',
+        picture: 'https://example.com/avatar.png',
+      };
+    },
+  });
+
+  await new Promise((resolve) => server.listen(0, resolve));
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  t.after(() => {
+    server.close();
+    fs.rmSync(tempData, { recursive: true, force: true });
+  });
+
+  const startRes = await fetch(`${baseUrl}/api/auth/google?next=/customer`, { redirect: 'manual' });
+  assert.equal(startRes.status, 302);
+  const locationUrl = new URL(startRes.headers.get('location'));
+  assert.equal(locationUrl.hostname, 'accounts.google.com');
+  const stateParam = locationUrl.searchParams.get('state');
+  const stateCookie = (startRes.headers.get('set-cookie') || '').split(';')[0];
+  assert.ok(stateCookie.startsWith('autoshop_oauth_state='));
+
+  const badStateRes = await fetch(`${baseUrl}/api/auth/google/callback?code=ok&state=${encodeURIComponent(stateParam)}`, {
+    headers: { cookie: 'autoshop_oauth_state=wrong-nonce' },
+    redirect: 'manual',
+  });
+  assert.equal(badStateRes.status, 302);
+  assert.equal(badStateRes.headers.get('location'), '/login?error=google_state_invalid');
+
+  const okCallback = await fetch(`${baseUrl}/api/auth/google/callback?code=good-code&state=${encodeURIComponent(stateParam)}`, {
+    headers: { cookie: stateCookie },
+    redirect: 'manual',
+  });
+  assert.equal(okCallback.status, 302);
+  assert.equal(okCallback.headers.get('location'), '/customer');
+  const rawSetCookies = okCallback.headers.getSetCookie ? okCallback.headers.getSetCookie() : [okCallback.headers.get('set-cookie') || ''];
+  const jwtCookieLine = rawSetCookies.find((c) => c.startsWith('autoshop_jwt='));
+  assert.ok(jwtCookieLine);
+  const jwtCookie = jwtCookieLine.split(';')[0];
+
+  const meRes = await (await fetch(`${baseUrl}/api/auth/me`, { headers: { cookie: jwtCookie } })).json();
+  assert.equal(meRes.authenticated, true);
+  assert.equal(meRes.user.email, 'googleuser@gmail.com');
+  assert.equal(meRes.user.provider, 'google');
+  assert.equal(meRes.user.role, 'customer');
 });

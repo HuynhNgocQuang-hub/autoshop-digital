@@ -8,7 +8,7 @@
     "start": "node src/server.js",
     "supervisor": "node scripts/supervisor.js",
     "maintenance": "node scripts/maintenance.js",
-    "test": "node --test tests/server.test.js tests/payment_parser.test.js tests/assets_integrity.test.js",
+    "test": "node --test tests/server.test.js tests/payment_parser.test.js tests/assets_integrity.test.js tests/jwt.test.js",
     "watchdog": "node scripts/watchdog.js"
   },
   "keywords": ["digital-shop", "vietqr", "automation", "micro-saas"],

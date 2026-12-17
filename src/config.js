@@ -35,6 +35,14 @@ function getConfig() {
     adminToken: env.ADMIN_TOKEN || 'autoshop-admin-local',
     adminUsername: env.ADMIN_USERNAME || 'admin',
     adminPassword: env.ADMIN_PASSWORD || '',
+    jwtSecret: env.JWT_SECRET || '',
+    googleClientId: env.GOOGLE_CLIENT_ID || '',
+    googleClientSecret: env.GOOGLE_CLIENT_SECRET || '',
+    googleRedirectUri: env.GOOGLE_REDIRECT_URI || '',
+    googleAdminEmails: String(env.GOOGLE_ADMIN_EMAILS || '')
+      .split(',')
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean),
     dataDir: env.DATA_DIR || path.join(ROOT_DIR, 'data'),
     bundlesDir: path.join(ROOT_DIR, 'dist', 'bundles'),
     publicDir: path.join(ROOT_DIR, 'public'),
