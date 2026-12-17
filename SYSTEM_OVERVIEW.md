@@ -85,7 +85,7 @@ d:\Shop
 - `GET /robots.txt` & `GET /sitemap.xml` — Hỗ trợ SEO lập chỉ mục trang chủ, công cụ miễn phí và demo.
 - `GET /preview/:slug` — Xem Demo trực tiếp sản phẩm trước khi mua.
 - `GET /api/health` — Kiểm tra trạng thái sống (`ALIVE`), số giây uptime, `bankConfigured`, `bundlesReady`, và tóm tắt tài chính.
-- `GET /api/products` — Lấy danh sách sản phẩm và trạng thái chế độ ngân hàng (`Sandbox` hoặc `VietQR Live`).
+- `GET /api/products` — Lấy danh sách sản phẩm, trạng thái chế độ ngân hàng (`Sandbox` hoặc `VietQR Live`) và `supportZalo` cho nút hỗ trợ nổi + gửi bill trong modal thanh toán.
 - `GET /api/promo/:code` — Kiểm tra mã giảm giá (`LAUNCH20` -20%, `SHOP10` -10%, `VIP30` -30%).
 - `POST /api/orders` — Tạo đơn hàng mới (`{ productId, customerEmail, promoCode }`). Trả về `orderCode`, `amountVnd` sau giảm giá, `status: "PENDING"`, và `vietqrUrl` (nếu đã gắn STK).
 - `GET /api/orders/:orderCode` — Kiểm tra trạng thái đơn; chỉ trả về `licenseKey` và `downloadUrl` khi `status === "PAID"`.
@@ -131,5 +131,5 @@ npm run watchdog
    ADMIN_TOKEN=<MAT_KHAU_ADMIN_MANH>
    ```
 3. Khởi động lại server (`npm start`). Storefront sẽ tự chuyển từ **Sandbox** sang **VietQR Live 24/7**.
-4. Khi triển khai lên Internet (Render / Railway / Fly.io / VPS), trỏ webhook từ SePay / PayOS / Casso về:
-   `POST https://<domain-cua-ban>/api/webhook/payment` kèm header `x-webhook-secret`.
+4. Khi triển khai lên Internet (Render Blueprint với `render.yaml` + `Dockerfile` healthcheck `/api/health`, hoặc Railway / Fly.io / VPS), trỏ webhook từ SePay / PayOS / Casso về:
+   `POST https://<domain-cua-ban>/api/webhook/payment` kèm header `x-webhook-secret`. Vận hành tự động giám sát mỗi 5 phút kiểm tra tunnel, backup, và doanh thu.

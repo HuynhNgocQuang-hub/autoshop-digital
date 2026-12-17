@@ -127,6 +127,8 @@
     </div>
   </section>
 
+  <a id="zaloFloat" href="#" target="_blank" rel="noopener" style="display:none;position:fixed;right:18px;bottom:18px;z-index:25;background:#0068ff;color:#fff;padding:11px 16px;border-radius:999px;font-weight:700;font-size:0.88rem;text-decoration:none;box-shadow:0 8px 24px rgba(0,104,255,0.4)">💬 Hỗ trợ Zalo</a>
+
   <div class="modal-bg" id="modalBg" onclick="if(event.target===this)closeModal()">
     <div class="modal">
       <div style="display:flex;justify-content:space-between;align-items:center">
@@ -141,6 +143,7 @@
     let pollTimer = null;
     let activePromo = null;
     let catalogProducts = [];
+    let supportZalo = '';
     const fmt = (n) => Number(n || 0).toLocaleString('vi-VN') + ' đ';
     const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -149,6 +152,12 @@
       const data = await res.json();
       const badge = document.getElementById('modeBadge');
       badge.textContent = data.bankConfigured ? 'VietQR Live 24/7' : 'Sandbox (Chưa gắn STK)';
+      supportZalo = String(data.supportZalo || '').replace(/[^\d]/g, '');
+      const zf = document.getElementById('zaloFloat');
+      if (supportZalo && zf) {
+        zf.href = 'https://zalo.me/' + supportZalo;
+        zf.style.display = 'inline-flex';
+      }
       catalogProducts = data.products;
       renderCatalog();
     }
@@ -255,8 +264,9 @@
           </div>
           <div id="payStatus" style="text-align:center;color:#9ca3af;font-size:0.88rem">
             Đang chờ xác nhận thanh toán...
-            <div style="margin-top:8px">
+            <div style="margin-top:8px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
               <button onclick="copyText('Mình đã chuyển ${order.amountVnd}đ cho đơn ${escHtml(order.orderCode)} (${escHtml(order.productName)}), shop xác nhận giúp mình nhé!', this)" style="padding:6px 10px;font-size:0.78rem;background:#1f2937;color:#e5e7eb;border:1px solid #374151">Copy tin báo đã chuyển khoản</button>
+              ${supportZalo ? `<a href="https://zalo.me/${supportZalo}" target="_blank" rel="noopener" style="padding:6px 10px;font-size:0.78rem;background:#0068ff;color:#fff;border-radius:10px;text-decoration:none;font-weight:700">💬 Gửi bill qua Zalo</a>` : ''}
             </div>
           </div>
           ${productId !== 'autoshop-combo-all' ? `

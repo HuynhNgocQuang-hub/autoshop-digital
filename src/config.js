@@ -30,6 +30,7 @@ function getConfig() {
     bankLabel: env.BANK_LABEL || ((env.BANK_BIN === '971025' || String(env.BANK_BIN).toLowerCase() === 'momo') ? 'Ví điện tử MoMo' : 'Ngân hàng / VietQR'),
     bankAccount: env.BANK_ACCOUNT || '',
     bankAccountName: env.BANK_ACCOUNT_NAME || '',
+    supportZalo: env.SUPPORT_ZALO || env.BANK_ACCOUNT || '',
     webhookSecret: env.WEBHOOK_SECRET || 'change-me-webhook-secret',
     adminToken: env.ADMIN_TOKEN || 'autoshop-admin-local',
     dataDir: env.DATA_DIR || path.join(ROOT_DIR, 'data'),

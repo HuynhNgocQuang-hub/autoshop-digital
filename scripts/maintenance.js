@@ -7,10 +7,12 @@ const { createStore } = require('../src/store');
 function ensureBundles(cfg, store) {
   const missing = store.getProducts().some((p) => !fs.existsSync(path.join(cfg.bundlesDir, p.bundleFile)));
   if (missing) {
-    execFileSync('python', [path.join(cfg.rootDir, 'scripts', 'build_bundles.py')], {
-      cwd: cfg.rootDir,
-      stdio: 'inherit',
-    });
+    const scriptPath = path.join(cfg.rootDir, 'scripts', 'build_bundles.py');
+    try {
+      execFileSync('python', [scriptPath], { cwd: cfg.rootDir, stdio: 'inherit' });
+    } catch {
+      execFileSync('python3', [scriptPath], { cwd: cfg.rootDir, stdio: 'inherit' });
+    }
     return true;
   }
   return false;

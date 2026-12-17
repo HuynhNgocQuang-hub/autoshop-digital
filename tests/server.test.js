@@ -13,6 +13,7 @@ test('AutoShop end-to-end survival flow', async (t) => {
     webhookSecret: 'test-webhook-secret',
     adminToken: 'test-admin-token',
     bankAccount: '0123456789',
+    supportZalo: '0123456789',
     bankBin: '970422',
   });
 
@@ -32,6 +33,13 @@ test('AutoShop end-to-end survival flow', async (t) => {
   assert.equal(health.status, 'ALIVE');
   assert.equal(health.bundlesReady, true);
   assert.equal(health.bankConfigured, true);
+
+  // 1b. Products catalog & supportZalo fallback
+  const prodRes = await fetch(`${baseUrl}/api/products`);
+  assert.equal(prodRes.status, 200);
+  const prodData = await prodRes.json();
+  assert.equal(prodData.products.length, 6);
+  assert.equal(prodData.supportZalo, '0123456789');
 
   // 2. Create order
   const orderRes = await fetch(`${baseUrl}/api/orders`, {

@@ -3,6 +3,7 @@ services:
     name: autoshop-digital
     runtime: docker
     plan: free
+    healthCheckPath: /api/health
     envVars:
       - key: PORT
         value: "3080"
@@ -15,6 +16,8 @@ services:
       - key: BANK_ACCOUNT
         sync: false
       - key: BANK_ACCOUNT_NAME
+        sync: false
+      - key: SUPPORT_ZALO
         sync: false
       - key: WEBHOOK_SECRET
         generateValue: true

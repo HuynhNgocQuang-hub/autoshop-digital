@@ -100,6 +100,7 @@ function createApp(customConfig = {}) {
         return sendJson(res, 200, {
           shopName: cfg.shopName,
           bankConfigured: Boolean(cfg.bankAccount),
+          supportZalo: cfg.supportZalo,
           products: store.getProducts(),
         });
       }
