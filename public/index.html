@@ -238,6 +238,11 @@
               <button onclick="copyText('Mình đã chuyển ${order.amountVnd}đ cho đơn ${escHtml(order.orderCode)} (${escHtml(order.productName)}), shop xác nhận giúp mình nhé!', this)" style="padding:6px 10px;font-size:0.78rem;background:#1f2937;color:#e5e7eb;border:1px solid #374151">Copy tin báo đã chuyển khoản</button>
             </div>
           </div>
+          ${productId !== 'autoshop-combo-all' ? `
+            <div class="box" style="margin-top:12px;border-color:#166534;background:#052e1688;display:flex;justify-content:space-between;align-items:center;gap:8px">
+              <div style="font-size:0.8rem;color:#bbf7d0">💡 Lấy trọn bộ <strong>Combo 4-in-1</strong> chỉ <strong>${fmt(activePromo ? Math.round(129000 * (100 - activePromo.discountPct) / 100) : 129000)}</strong> (tiết kiệm 45%)</div>
+              <button onclick="buy('autoshop-combo-all')" style="padding:6px 10px;font-size:0.76rem;white-space:nowrap">Đổi sang Combo</button>
+            </div>` : ''}
         `;
       } else {
         body.innerHTML = `
