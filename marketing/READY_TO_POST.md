@@ -9,6 +9,7 @@
 - **Link ưu đãi giảm 20% tự động (`LAUNCH20`):** https://remarks-moss-sentence-bath.trycloudflare.com/?promo=LAUNCH20
 - **Công cụ miễn phí — Tính Giá Bán & Lãi Ròng Sàn TMĐT:** https://remarks-moss-sentence-bath.trycloudflare.com/tools/profit-calculator
 - **Công cụ miễn phí — Tạo Tin Nhắn Chốt Đơn Nhanh:** https://remarks-moss-sentence-bath.trycloudflare.com/tools/quick-reply
+- **Công cụ miễn phí — Tạo Thẻ Chuyển Khoản VietQR Nhanh:** https://remarks-moss-sentence-bath.trycloudflare.com/tools/vietqr-card
 - **Bảng điều hành Treasury & Xác nhận đơn (`/admin`):** https://remarks-moss-sentence-bath.trycloudflare.com/admin
 
 ---
@@ -25,12 +26,12 @@
 
 ### Bài 2 — Threads / Facebook cá nhân
 > Bán hàng online ngại nhất đóng tiền app quản lý hàng tháng. Mình đóng gói sẵn trọn bộ 4 công cụ nhẹ — trả 1 lần dùng vĩnh viễn:
-> • VietQR POS tạo mã QR Ngân hàng/MoMo + sổ đơn offline (`99k`)
-> • Bộ script Python xuất hóa đơn hàng loạt + tổng hợp lãi lỗ (`149k`)
-> • Trang BioShop Link-in-Bio tích hợp VietQR (`79k`)
-> • Bộ 30+ Prompt AI viết hook TikTok, SEO Shopee & chốt đơn (`69k`)
+> • VietQR POS tạo mã QR Ngân hàng/MoMo + sổ đơn offline (`59k`)
+> • Bộ script Python xuất hóa đơn hàng loạt + tổng hợp lãi lỗ (`89k`)
+> • Trang BioShop Link-in-Bio tích hợp VietQR (`49k`)
+> • Bộ 30+ Prompt AI viết hook TikTok, SEO Shopee & chốt đơn (`39k`)
 >
-> Lấy **Full Combo 4-in-1** hoặc mua lẻ bằng link ưu đãi giảm thêm 20% (`LAUNCH20`):
+> Lấy **Full Combo 4-in-1** (`129k`) hoặc mua lẻ bằng link ưu đãi giảm thêm 20% (`LAUNCH20`):
 > 👉 https://remarks-moss-sentence-bath.trycloudflare.com/?promo=LAUNCH20
 
 ### Bài 3 — Kịch bản Video ngắn 30s (TikTok / Reels / Shorts)

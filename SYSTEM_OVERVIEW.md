@@ -65,11 +65,11 @@ d:\Shop
 
 | ID | Tên sản phẩm | Giá niêm yết | File phân phối | Mô tả ngắn |
 | :--- | :--- | ---: | :--- | :--- |
-| `vietqr-pos-kit` | VietQR POS & Sổ Đơn Hàng Mini | `99.000 đ` | `vietqr-pos-kit.zip` | Tạo VietQR động & quản lý sổ đơn/lợi nhuận offline trên trình duyệt |
-| `shop-automation-pack` | Shop Automation Pack (Python) | `149.000 đ` | `shop-automation-pack.zip` | Chuyển CSV đơn hàng thành hóa đơn HTML hàng loạt & báo cáo tổng hợp |
-| `mini-storefront-template` | BioShop — Mini Storefront Template | `79.000 đ` | `mini-storefront-template.zip` | Trang bán hàng Link-in-Bio Dark Mode, 1 file HTML duy nhất |
-| `ai-sales-prompts-pack` | Bộ 30+ Prompt AI Bán Hàng Thực Chiến | `69.000 đ` | `ai-sales-prompts-pack.zip` | 30 prompt ChatGPT/Gemini cho TikTok, Shopee SEO, Ads & chốt đơn |
-| `autoshop-combo-all` | Full Combo 4-in-1 (All-in-One) | `219.000 đ` | `autoshop-combo-all.zip` | Trọn bộ cả 4 sản phẩm số trên trong 1 gói (tiết kiệm 45% so với mua lẻ) |
+| `vietqr-pos-kit` | VietQR POS & Sổ Đơn Hàng Mini | `59.000 đ` | `vietqr-pos-kit.zip` | Tạo VietQR động & quản lý sổ đơn/lợi nhuận offline trên trình duyệt |
+| `shop-automation-pack` | Shop Automation Pack (Python) | `89.000 đ` | `shop-automation-pack.zip` | Chuyển CSV đơn hàng thành hóa đơn HTML hàng loạt & báo cáo tổng hợp |
+| `mini-storefront-template` | BioShop — Mini Storefront Template | `49.000 đ` | `mini-storefront-template.zip` | Trang bán hàng Link-in-Bio Dark Mode, 1 file HTML duy nhất |
+| `ai-sales-prompts-pack` | Bộ 30+ Prompt AI Bán Hàng Thực Chiến | `39.000 đ` | `ai-sales-prompts-pack.zip` | 30 prompt ChatGPT/Gemini cho TikTok, Shopee SEO, Ads & chốt đơn |
+| `autoshop-combo-all` | Full Combo 4-in-1 (All-in-One) | `129.000 đ` | `autoshop-combo-all.zip` | Trọn bộ cả 4 sản phẩm số trên trong 1 gói (tiết kiệm 45% so với mua lẻ) |
 
 ---
 

@@ -82,9 +82,9 @@ test('AutoShop end-to-end survival flow', async (t) => {
   });
   assert.equal(treasuryRes.status, 200);
   const treasury = await treasuryRes.json();
-  assert.equal(treasury.totalRevenueVnd, 99000);
+  assert.equal(treasury.totalRevenueVnd, 59000);
   assert.equal(treasury.totalExpensesVnd, 20000);
-  assert.equal(treasury.netProfitVnd, 79000);
+  assert.equal(treasury.netProfitVnd, 39000);
 
   // 6. SePay webhook format + live preview + maintenance backup/report
   const order2Res = await fetch(`${baseUrl}/api/orders`, {
@@ -98,7 +98,7 @@ test('AutoShop end-to-end survival flow', async (t) => {
     headers: { 'Content-Type': 'application/json', 'x-webhook-secret': 'test-webhook-secret' },
     body: JSON.stringify({
       transferType: 'in',
-      transferAmount: 79000,
+      transferAmount: 49000,
       content: `CHUYEN KHOAN ${order2.orderCode} CAM ON`,
     }),
   });
@@ -126,7 +126,7 @@ test('AutoShop end-to-end survival flow', async (t) => {
   });
   assert.equal(comboOrderRes.status, 201);
   const comboOrder = await comboOrderRes.json();
-  assert.equal(comboOrder.amountVnd, 219000);
+  assert.equal(comboOrder.amountVnd, 129000);
   const comboConfirm = await fetch(`${baseUrl}/api/admin/orders/${comboOrder.orderCode}/confirm`, {
     method: 'POST',
     headers: { 'x-admin-token': 'test-admin-token' },
@@ -152,10 +152,10 @@ test('AutoShop end-to-end survival flow', async (t) => {
   });
   assert.equal(discOrderRes.status, 201);
   const discOrder = await discOrderRes.json();
-  assert.equal(discOrder.originalAmountVnd, 99000);
-  assert.equal(discOrder.discountVnd, 19800);
-  assert.equal(discOrder.amountVnd, 79200);
-  assert.ok(discOrder.vietqrUrl.includes('amount=79200'));
+  assert.equal(discOrder.originalAmountVnd, 59000);
+  assert.equal(discOrder.discountVnd, 11800);
+  assert.equal(discOrder.amountVnd, 47200);
+  assert.ok(discOrder.vietqrUrl.includes('amount=47200'));
 
   // 9. SEO endpoints & Admin CSV export
   const robotsRes = await fetch(`${baseUrl}/robots.txt`);
