@@ -17,11 +17,12 @@
 ## 2. Bài đăng sẵn sàng copy & đăng ngay (Không cần sửa link)
 
 ### Bài 1 — Hội nhóm Chủ Shop Shopee / TikTok / Bán hàng Online
-> Mình mới làm miễn phí 2 công cụ cho anh chị em bán hàng online đỡ tính nhẩm sai giá & mất thời gian gõ lại tin nhắn:
+> Mình mới làm miễn phí 3 công cụ cho anh chị em bán hàng online đỡ tính nhẩm sai giá & mất thời gian gõ lại tin nhắn:
 > 1. **Máy tính Giá Bán & Lãi Ròng Sàn TMĐT** (tính luôn phí sàn, quảng cáo, hoàn đơn và giá hòa vốn): https://remarks-moss-sentence-bath.trycloudflare.com/tools/profit-calculator
 > 2. **Tạo tin nhắn chốt đơn / gửi STK / nhắc thanh toán trong 3 giây**: https://remarks-moss-sentence-bath.trycloudflare.com/tools/quick-reply
+> 3. **Tạo thẻ chuyển khoản VietQR / MoMo kèm số tiền & nội dung**: https://remarks-moss-sentence-bath.trycloudflare.com/tools/vietqr-card
 >
-> Hoàn toàn miễn phí, không cần đăng nhập. Anh chị em nào cần luôn **bộ VietQR POS offline + Script xuất hóa đơn Python + BioShop + 30 Prompt AI bán hàng** dùng trọn đời không tốn phí tháng thì xem thêm ở trang chủ nhé (bấm link này tự giảm 20%):
+> Hoàn toàn miễn phí, không cần đăng nhập. Anh chị em nào cần luôn **bộ VietQR POS offline + Script xuất hóa đơn Python + BioShop + 30 Prompt AI bán hàng** dùng trọn đời không tốn phí tháng (chỉ từ `31.200đ` • Full Combo 4 món chỉ `103.200đ` khi nhập mã `LAUNCH20`) thì xem thêm ở trang chủ nhé:
 > 👉 https://remarks-moss-sentence-bath.trycloudflare.com/?promo=LAUNCH20
 
 ### Bài 2 — Threads / Facebook cá nhân
@@ -38,3 +39,10 @@
 - **0–5s (Hook):** *"Bán 100 đơn Shopee/TikTok mà cuối tháng vẫn âm tiền? Coi chừng bạn đang tính sai giá hòa vốn!"*
 - **5–20s (Demo):** Quay màn hình mở https://remarks-moss-sentence-bath.trycloudflare.com/tools/profit-calculator, nhập giá vốn `80k`, phí sàn `11%`, quảng cáo `15k`, hoàn đơn `4%` → chỉ rõ mức giá hòa vốn và giá đề xuất theo lãi mục tiêu.
 - **20–30s (CTA):** *"Link dùng miễn phí 100% mình để ở Bio. Bạn nào muốn tải trọn bộ Sổ Đơn + VietQR + 30 Prompt bán hàng dùng vĩnh viễn thì bấm vào link có sẵn mã `LAUNCH20` giảm 20% nhé!"*
+
+### Bài 4 — Tin nhắn ngắn gửi nhóm Zalo / bạn bè bán hàng online
+> Gửi mọi người 3 link công cụ miễn phí hỗ trợ bán hàng online (tính lãi ròng Shopee/TikTok không lỗ, tạo tin nhắn chốt đơn nhanh, tạo thẻ QR chuyển khoản MoMo/Ngân hàng):
+> • Tính lãi sàn: https://remarks-moss-sentence-bath.trycloudflare.com/tools/profit-calculator
+> • Tạo tin chốt đơn: https://remarks-moss-sentence-bath.trycloudflare.com/tools/quick-reply
+> • Tạo thẻ VietQR: https://remarks-moss-sentence-bath.trycloudflare.com/tools/vietqr-card
+> Ai muốn lấy bộ công cụ offline đầy đủ + 30 Prompt AI bán hàng (từ `31.2k`, trọn bộ 4 món `103.2k`) thì dùng link giảm 20% này nha: https://remarks-moss-sentence-bath.trycloudflare.com/?promo=LAUNCH20
