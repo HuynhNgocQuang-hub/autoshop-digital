@@ -191,6 +191,15 @@ function createStore(dataDir) {
     return state.orders.find((o) => o.orderCode === orderCode) || null;
   }
 
+  function getOrdersByEmail(email) {
+    const clean = sanitizeText(email, 120).toLowerCase();
+    if (!clean || !clean.includes('@') || !clean.includes('.')) return [];
+    const state = readState();
+    return state.orders
+      .filter((o) => String(o.customerEmail || '').toLowerCase() === clean)
+      .slice(0, 20);
+  }
+
   function confirmOrder(orderCode, source = 'manual') {
     const state = readState();
     const order = state.orders.find((o) => o.orderCode === orderCode);
@@ -260,11 +269,12 @@ function createStore(dataDir) {
   }
 
   function recordVisit(key) {
-    const allowed = ['home', 'profitCalculator', 'quickReply', 'vietqrCard', 'previews'];
+    const allowed = ['home', 'customer', 'profitCalculator', 'quickReply', 'vietqrCard', 'previews'];
     if (!allowed.includes(key)) return;
     const state = readState();
     state.analytics = {
       home: 0,
+      customer: 0,
       profitCalculator: 0,
       quickReply: 0,
       vietqrCard: 0,
@@ -315,6 +325,7 @@ function createStore(dataDir) {
     const productBreakdown = Object.values(byProduct).sort((a, b) => b.revenueVnd - a.revenueVnd);
     const analytics = {
       home: 0,
+      customer: 0,
       profitCalculator: 0,
       quickReply: 0,
       vietqrCard: 0,
@@ -343,6 +354,7 @@ function createStore(dataDir) {
     validatePromo,
     createOrder,
     getOrder,
+    getOrdersByEmail,
     confirmOrder,
     cancelOrder,
     findOrderByDownloadToken,

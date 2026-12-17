@@ -152,10 +152,41 @@ function createApp(customConfig = {}) {
           productName: order.productName,
           amountVnd: order.amountVnd,
           status: order.status,
+          createdAt: order.createdAt,
           paidAt: order.paidAt,
+          downloadCount: order.downloadCount || 0,
           licenseKey: order.status === 'PAID' ? order.licenseKey : null,
           downloadUrl: order.status === 'PAID' ? `/download/${order.downloadToken}` : null,
+          vietqrUrl: order.status === 'PENDING' ? buildVietQrUrl(cfg, order) : null,
+          bankInfo: order.status === 'PENDING' && cfg.bankAccount
+            ? {
+                bankBin: cfg.bankBin,
+                bankLabel: cfg.bankLabel,
+                bankAccount: cfg.bankAccount,
+                accountName: cfg.bankAccountName,
+              }
+            : null,
         });
+      }
+
+      if (req.method === 'GET' && pathname === '/api/customer/orders') {
+        const email = (url.searchParams.get('email') || '').trim();
+        if (!email || !email.includes('@') || !email.includes('.')) {
+          return sendJson(res, 400, { error: 'Vui lòng nhập email hợp lệ' });
+        }
+        const orders = store.getOrdersByEmail(email).map((o) => ({
+          orderCode: o.orderCode,
+          productName: o.productName,
+          amountVnd: o.amountVnd,
+          status: o.status,
+          createdAt: o.createdAt,
+          paidAt: o.paidAt,
+          downloadCount: o.downloadCount || 0,
+          licenseKey: o.status === 'PAID' ? o.licenseKey : null,
+          downloadUrl: o.status === 'PAID' ? `/download/${o.downloadToken}` : null,
+          vietqrUrl: o.status === 'PENDING' ? buildVietQrUrl(cfg, o) : null,
+        }));
+        return sendJson(res, 200, { email, orders });
       }
 
       if (req.method === 'POST' && pathname === '/api/webhook/payment') {
@@ -291,9 +322,14 @@ function createApp(customConfig = {}) {
         return sendFile(res, bundlePath, 'application/zip', order.bundleFile);
       }
 
-      if (req.method === 'GET' && (pathname === '/' || pathname === '/index.html')) {
+      if (req.method === 'GET' && (pathname === '/' || pathname === '/index.html' || pathname === '/guest')) {
         store.recordVisit('home');
         return sendFile(res, path.join(cfg.publicDir, 'index.html'), 'text/html; charset=utf-8');
+      }
+
+      if (req.method === 'GET' && (pathname === '/customer' || pathname === '/customer.html')) {
+        store.recordVisit('customer');
+        return sendFile(res, path.join(cfg.publicDir, 'customer.html'), 'text/html; charset=utf-8');
       }
 
       if (req.method === 'GET' && (pathname === '/admin' || pathname === '/admin.html')) {
@@ -322,7 +358,7 @@ function createApp(customConfig = {}) {
       }
 
       if (req.method === 'GET' && pathname === '/sitemap.xml') {
-        const paths = ['/', '/tools/profit-calculator', '/tools/quick-reply', '/tools/vietqr-card', '/preview/vietqr-pos-kit', '/preview/mini-storefront-template', '/preview/ai-sales-prompts-pack', '/preview/inventory-tracker-kit'];
+        const paths = ['/', '/customer', '/tools/profit-calculator', '/tools/quick-reply', '/tools/vietqr-card', '/preview/vietqr-pos-kit', '/preview/mini-storefront-template', '/preview/ai-sales-prompts-pack', '/preview/inventory-tracker-kit'];
         const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths
           .map((p) => `  <url><loc>${url.origin}${p}</loc></url>`)
           .join('\n')}\n</urlset>\n`;

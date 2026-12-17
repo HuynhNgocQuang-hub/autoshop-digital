@@ -43,9 +43,10 @@ d:\Shop
 │   ├── mini-storefront-template/ # index.html (tích hợp modal VietQR) & README.md
 │   ├── ai-sales-prompts-pack/   # PROMPTS_30.md, prompt-studio.html & preview.html
 │   └── inventory-tracker-kit/   # index.html (quản lý kho offline) & README.md
-├── public/                      # Giao diện web tĩnh
-│   ├── index.html               # Storefront bán hàng công khai (/) + nút xem Demo
-│   └── admin.html               # Bảng điều hành Treasury & Đơn hàng (/admin)
+├── public/                      # Giao diện web tách 3 trang riêng biệt (Guest / Customer / Admin)
+│   ├── index.html               # Trang Guest (/ và /guest): Storefront bán hàng, ẩn hoàn toàn /admin
+│   ├── customer.html            # Trang Customer (/customer): Tra cứu đơn theo mã/email, QR thanh toán tiếp & tải file
+│   └── admin.html               # Trang Admin (/admin): Bảng điều hành Treasury & Đơn hàng bảo mật bằng token
 ├── scripts/
 │   ├── build_bundles.py         # Đóng gói thư mục products/* thành dist/bundles/*.zip
 │   ├── maintenance.js           # Tự build bundle thiếu, hết hạn đơn >24h, backup & xuất báo cáo
@@ -77,8 +78,10 @@ d:\Shop
 
 ## 4. API & Luồng hoạt động chi tiết
 
-### Public Endpoints
-- `GET /` — Trang Storefront (`public/index.html`).
+### Public Endpoints (Guest & Customer)
+- `GET /` & `GET /guest` — Trang **Guest** (`public/index.html`, không chứa link `/admin`).
+- `GET /customer` — Trang **Customer Portal** (`public/customer.html`) để tra cứu đơn theo mã hoặc email, tiếp tục quét VietQR và tải lại file `.zip`.
+- `GET /api/customer/orders?email=...` — Tra cứu danh sách đơn hàng theo email khách hàng.
 - `GET /tools/profit-calculator` — Công cụ miễn phí tính giá bán, phí sàn Shopee/TikTok/COD và điểm hòa vốn (`public/tools/profit-calculator.html`) dùng kéo traffic tự nhiên.
 - `GET /tools/quick-reply` — Công cụ miễn phí tạo nhanh tin nhắn chốt đơn, gửi STK, xác nhận COD và nhắc thanh toán (`public/tools/quick-reply.html`).
 - `GET /tools/vietqr-card` — Công cụ miễn phí tạo thẻ chuyển khoản VietQR / MoMo nhanh (`public/tools/vietqr-card.html`).

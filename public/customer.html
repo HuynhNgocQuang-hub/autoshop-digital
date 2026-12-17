@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoShop Digital — Cổng Khách Hàng (Customer Portal)</title>
+  <meta name="description" content="Tra cứu đơn hàng AutoShop Digital theo mã đơn hoặc email, thanh toán tiếp mã VietQR/MoMo đang chờ, xem License Key và tải lại file .zip trọn đời." />
+  <style>
+    :root { --bg:#090d16; --card:#111827; --border:#1f2937; --text:#f9fafb; --muted:#9ca3af; --accent:#22c55e; --accent2:#38bdf8; }
+    * { box-sizing:border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin:0; background:radial-gradient(circle at top,#111827 0%,var(--bg) 60%); color:var(--text); min-height:100vh; }
+    header { max-width:1040px; margin:0 auto; padding:22px 20px 12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
+    .brand { font-weight:800; font-size:1.15rem; color:var(--text); text-decoration:none; }
+    .pill { font-size:0.78rem; padding:5px 11px; border-radius:99px; background:#052e16; color:#86efac; border:1px solid #166534; font-weight:700; }
+    .nav-link { color:var(--accent2); font-size:0.88rem; text-decoration:none; font-weight:600; }
+    .wrap { max-width:1040px; margin:0 auto; padding:10px 20px 64px; }
+    .hero { margin-bottom:20px; }
+    .hero h1 { font-size:clamp(1.5rem,3.4vw,2.1rem); margin:0 0 8px; }
+    .hero p { margin:0; color:var(--muted); font-size:0.95rem; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:18px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:20px; }
+    .card h2 { margin:0 0 8px; font-size:1.12rem; }
+    .muted { color:var(--muted); font-size:0.88rem; margin:0 0 12px; line-height:1.45; }
+    .row { display:flex; gap:8px; margin-bottom:12px; }
+    input { flex:1; min-width:0; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:#0b1220; color:var(--text); font-size:0.92rem; }
+    button { background:var(--accent); color:#052e16; border:none; border-radius:10px; padding:10px 15px; font-weight:700; cursor:pointer; white-space:nowrap; }
+    button:hover { filter:brightness(1.08); }
+    .box { background:#0b1220; border:1px solid var(--border); border-radius:10px; padding:12px; font-size:0.88rem; margin:10px 0; line-height:1.55; }
+    .qr-wrap { background:#fff; padding:12px; border-radius:12px; text-align:center; margin:12px 0; color:#0f172a; }
+    .qr-wrap img { max-width:210px; width:100%; }
+    a.dl-btn { display:block; text-align:center; background:var(--accent2); color:#082f49; text-decoration:none; font-weight:800; padding:11px; border-radius:10px; margin-top:10px; }
+    .badge { display:inline-block; padding:2px 9px; border-radius:99px; font-size:0.75rem; font-weight:700; background:#1f2937; color:#e5e7eb; }
+    .badge-paid { background:#14532d; color:#86efac; }
+    .badge-pending { background:#78350f; color:#fde68a; }
+    .badge-closed { background:#3f1d1d; color:#fca5a5; }
+    .chip { background:#1e293b; color:#e2e8f0; border:1px solid #334155; padding:6px 12px; border-radius:99px; font-size:0.82rem; font-weight:600; cursor:pointer; }
+  </style>
+</head>
+<body>
+  <header>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <a href="/" class="brand">⚡ AutoShop Digital</a>
+      <span class="pill">Cổng Khách Hàng</span>
+    </div>
+    <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+      <a href="/" class="nav-link">← Trang sản phẩm</a>
+      <a href="/tools/profit-calculator" class="nav-link">Công cụ miễn phí</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <h1>Quản lý đơn hàng, License Key &amp; Tải lại file</h1>
+      <p>Tra cứu bằng mã đơn <code>AS...</code> hoặc email mua hàng. Đơn đã thanh toán luôn được lưu trữ để tải lại trọn đời.</p>
+    </section>
+
+    <section class="grid">
+      <div class="card">
+        <h2>1. Tra cứu theo Mã đơn hàng</h2>
+        <p class="muted">Nhập mã đơn (VD: <code>AS123456...</code>) để tải file <code>.zip</code> hoặc tiếp tục quét mã MoMo / VietQR nếu đơn đang chờ thanh toán.</p>
+        <div class="row">
+          <input id="orderCodeInput" placeholder="Nhập mã đơn AS..." onkeydown="if(event.key==='Enter')lookupByCode()" style="text-transform:uppercase" />
+          <button onclick="lookupByCode()">Tra cứu</button>
+        </div>
+        <div id="orderResult" style="font-size:0.9rem;color:var(--muted)">Nhập mã đơn để xem chi tiết.</div>
+      </div>
+
+      <div class="card">
+        <h2>2. Tra cứu tất cả đơn theo Email</h2>
+        <p class="muted">Nhập email bạn đã điền khi đặt hàng để liệt kê toàn bộ sản phẩm đã mua, License Key và link tải xuống.</p>
+        <div class="row">
+          <input id="emailInput" type="email" placeholder="Nhập email mua hàng..." onkeydown="if(event.key==='Enter')lookupByEmail()" />
+          <button onclick="lookupByEmail()">Tìm đơn</button>
+        </div>
+        <div id="emailResult" style="font-size:0.9rem;color:var(--muted)">Chưa có tìm kiếm nào.</div>
+      </div>
+    </section>
+
+    <section class="card" style="margin-top:18px">
+      <h2>3. Đơn hàng gần đây trên trình duyệt này</h2>
+      <p class="muted">Bấm vào mã đơn bên dưới để mở nhanh trạng thái thanh toán hoặc tải lại sản phẩm.</p>
+      <div id="historyList" style="display:flex;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:0.86rem">Chưa có lịch sử đơn trên trình duyệt này.</div>
+    </section>
+  </main>
+
+  <a id="zaloFloat" href="#" target="_blank" rel="noopener" style="display:none;position:fixed;right:18px;bottom:18px;z-index:25;background:#0068ff;color:#fff;padding:11px 16px;border-radius:999px;font-weight:700;font-size:0.88rem;text-decoration:none;box-shadow:0 8px 24px rgba(0,104,255,0.4)">💬 Hỗ trợ Zalo</a>
+
+  <script>
+    let pollTimer = null;
+    let supportZalo = '';
+    const fmt = (n) => Number(n || 0).toLocaleString('vi-VN') + ' đ';
+    const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    function statusBadge(status) {
+      if (status === 'PAID') return '<span class="badge badge-paid">PAID</span>';
+      if (status === 'PENDING') return '<span class="badge badge-pending">PENDING</span>';
+      return `<span class="badge badge-closed">${escHtml(status)}</span>`;
+    }
+
+    function saveOrderHistory(code) {
+      if (!code) return;
+      localStorage.setItem('autoshop_last_order', code);
+      try {
+        const prev = JSON.parse(localStorage.getItem('autoshop_order_history') || '[]');
+        const next = [code, ...(Array.isArray(prev) ? prev.filter((c) => c !== code) : [])].slice(0, 10);
+        localStorage.setItem('autoshop_order_history', JSON.stringify(next));
+      } catch {}
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const box = document.getElementById('historyList');
+      let list = [];
+      try {
+        const hist = JSON.parse(localStorage.getItem('autoshop_order_history') || '[]');
+        if (Array.isArray(hist)) list = hist;
+      } catch {}
+      const last = localStorage.getItem('autoshop_last_order');
+      if (last && !list.includes(last)) list.unshift(last);
+      if (list.length === 0) {
+        box.textContent = 'Chưa có lịch sử đơn trên trình duyệt này.';
+        return;
+      }
+      box.innerHTML = list
+        .map((code) => `<button class="chip" onclick="selectOrder('${escHtml(code)}')">${escHtml(code)}</button>`)
+        .join('');
+    }
+
+    function selectOrder(code) {
+      document.getElementById('orderCodeInput').value = code;
+      lookupByCode();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function copyText(text, btn) {
+      navigator.clipboard?.writeText(text);
+      const old = btn.textContent;
+      btn.textContent = 'Đã copy';
+      setTimeout(() => { btn.textContent = old; }, 1200);
+    }
+
+    function stopPolling() {
+      if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+    }
+
+    function renderOrderDetail(data) {
+      const out = document.getElementById('orderResult');
+      if (data.status === 'PAID') {
+        stopPolling();
+        out.innerHTML = `
+          <div class="box" style="border-color:#166534;background:#052e1655">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
+              <strong>${escHtml(data.orderCode)}</strong>
+              ${statusBadge(data.status)}
+            </div>
+            Sản phẩm: <strong>${escHtml(data.productName)}</strong><br>
+            Số tiền: <strong style="color:#4ade80">${fmt(data.amountVnd)}</strong><br>
+            License Key: <strong>${escHtml(data.licenseKey)}</strong>
+            <button onclick="copyText('${escHtml(data.licenseKey)}', this)" style="padding:2px 8px;font-size:0.74rem;margin-left:6px;background:#1f2937;color:#f9fafb;border:1px solid #374151">Copy</button><br>
+            Đã tải: <strong>${Number(data.downloadCount || 0)} lần</strong>
+          </div>
+          <a class="dl-btn" href="${escHtml(data.downloadUrl)}">⬇ Tải xuống gói sản phẩm (.zip)</a>
+        `;
+        return;
+      }
+
+      if (data.status === 'PENDING') {
+        const b = data.bankInfo || {};
+        out.innerHTML = `
+          <div class="box">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
+              <strong>${escHtml(data.orderCode)}</strong>
+              ${statusBadge(data.status)}
+            </div>
+            Sản phẩm: <strong>${escHtml(data.productName)}</strong><br>
+            ${b.bankLabel ? `Kênh nhận: <strong>${escHtml(b.bankLabel)}</strong><br>` : ''}
+            ${b.bankAccount ? `Số TK / MoMo: <strong>${escHtml(b.bankAccount)}</strong> <button onclick="copyText('${escHtml(b.bankAccount)}', this)" style="padding:2px 8px;font-size:0.74rem;margin-left:6px;background:#1f2937;color:#f9fafb;border:1px solid #374151">Copy</button><br>` : ''}
+            Số tiền: <strong style="color:#4ade80">${fmt(data.amountVnd)}</strong>
+            <button onclick="copyText('${data.amountVnd}', this)" style="padding:2px 8px;font-size:0.74rem;margin-left:6px;background:#1f2937;color:#f9fafb;border:1px solid #374151">Copy</button><br>
+            Nội dung CK: <strong>${escHtml(data.orderCode)}</strong>
+            <button onclick="copyText('${escHtml(data.orderCode)}', this)" style="padding:2px 8px;font-size:0.74rem;margin-left:6px;background:#1f2937;color:#f9fafb;border:1px solid #374151">Copy</button>
+          </div>
+          ${data.vietqrUrl ? `
+            <div class="qr-wrap">
+              <img src="${escHtml(data.vietqrUrl)}" alt="VietQR" />
+              <div style="font-size:0.82rem;margin-top:6px">Quét mã VietQR trên app MoMo / Ngân hàng để hoàn tất thanh toán</div>
+              <a href="${escHtml(data.vietqrUrl)}" target="_blank" rel="noopener" download="vietqr-${escHtml(data.orderCode)}.png" style="display:inline-block;margin-top:6px;font-size:0.78rem;color:#0284c7;font-weight:700;text-decoration:none">⬇ Lưu ảnh QR trên điện thoại</a>
+            </div>
+          ` : ''}
+          <div style="text-align:center;color:var(--muted);font-size:0.85rem">
+            Đang tự động kiểm tra thanh toán mỗi 3 giây...
+            <div style="margin-top:8px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+              <button onclick="copyText('Mình đã chuyển ${data.amountVnd}đ cho đơn ${escHtml(data.orderCode)} (${escHtml(data.productName)}), shop xác nhận giúp mình nhé!', this)" style="padding:6px 10px;font-size:0.78rem;background:#1f2937;color:#e5e7eb;border:1px solid #374151">Copy tin báo đã chuyển khoản</button>
+              ${supportZalo ? `<a href="https://zalo.me/${supportZalo}" target="_blank" rel="noopener" style="padding:6px 10px;font-size:0.78rem;background:#0068ff;color:#fff;border-radius:10px;text-decoration:none;font-weight:700">💬 Gửi bill qua Zalo</a>` : ''}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      stopPolling();
+      out.innerHTML = `
+        <div class="box">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
+            <strong>${escHtml(data.orderCode)}</strong>
+            ${statusBadge(data.status)}
+          </div>
+          Sản phẩm: <strong>${escHtml(data.productName)}</strong> (${fmt(data.amountVnd)})<br>
+          Đơn hàng đã hết hạn hoặc bị hủy. Bạn có thể đặt lại đơn mới tại <a href="/" style="color:#38bdf8">Trang sản phẩm</a>.
+        </div>
+      `;
+    }
+
+    async function lookupByCode(fromPoll = false) {
+      const code = document.getElementById('orderCodeInput').value.trim().toUpperCase();
+      const out = document.getElementById('orderResult');
+      if (!code) {
+        stopPolling();
+        out.textContent = 'Vui lòng nhập mã đơn.';
+        return;
+      }
+      if (!fromPoll) stopPolling();
+      const res = await fetch('/api/orders/' + encodeURIComponent(code));
+      if (!res.ok) {
+        stopPolling();
+        out.innerHTML = '<span style="color:#f87171">Không tìm thấy mã đơn này.</span>';
+        return;
+      }
+      const data = await res.json();
+      saveOrderHistory(data.orderCode);
+      renderOrderDetail(data);
+      if (data.status === 'PENDING' && !pollTimer) {
+        pollTimer = setInterval(() => lookupByCode(true), 3000);
+      }
+    }
+
+    async function lookupByEmail() {
+      const email = document.getElementById('emailInput').value.trim();
+      const out = document.getElementById('emailResult');
+      if (!email || !email.includes('@')) {
+        out.innerHTML = '<span style="color:#f87171">Vui lòng nhập email hợp lệ.</span>';
+        return;
+      }
+      localStorage.setItem('autoshop_customer_email', email);
+      const res = await fetch('/api/customer/orders?email=' + encodeURIComponent(email));
+      const data = await res.json();
+      if (!res.ok) {
+        out.innerHTML = `<span style="color:#f87171">${escHtml(data.error || 'Không thể tra cứu.')}</span>`;
+        return;
+      }
+      if (!data.orders || data.orders.length === 0) {
+        out.textContent = 'Chưa tìm thấy đơn hàng nào gắn với email này.';
+        return;
+      }
+      out.innerHTML = data.orders
+        .map((o) => `
+          <div class="box">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
+              <strong>${escHtml(o.orderCode)}</strong>
+              ${statusBadge(o.status)}
+            </div>
+            <div>${escHtml(o.productName)} — <strong style="color:#4ade80">${fmt(o.amountVnd)}</strong></div>
+            ${o.status === 'PAID'
+              ? `<div style="margin-top:6px">License: <strong>${escHtml(o.licenseKey)}</strong></div><a class="dl-btn" href="${escHtml(o.downloadUrl)}">⬇ Tải file (.zip)</a>`
+              : o.status === 'PENDING'
+                ? `<button onclick="selectOrder('${escHtml(o.orderCode)}')" style="margin-top:8px;padding:7px 12px;font-size:0.82rem">Xem mã QR thanh toán</button>`
+                : ''
+            }
+          </div>
+        `)
+        .join('');
+    }
+
+    (async function init() {
+      renderHistory();
+      try {
+        const res = await fetch('/api/products');
+        const info = await res.json();
+        supportZalo = String(info.supportZalo || '').replace(/[^\d]/g, '');
+        const zf = document.getElementById('zaloFloat');
+        if (supportZalo && zf) {
+          zf.href = 'https://zalo.me/' + supportZalo;
+          zf.style.display = 'inline-flex';
+        }
+      } catch {}
+
+      const savedEmail = localStorage.getItem('autoshop_customer_email');
+      if (savedEmail) document.getElementById('emailInput').value = savedEmail;
+
+      const params = new URLSearchParams(location.search);
+      const urlOrder = params.get('order');
+      const lastOrder = localStorage.getItem('autoshop_last_order');
+      if (urlOrder) {
+        document.getElementById('orderCodeInput').value = urlOrder.trim().toUpperCase();
+        await lookupByCode();
+      } else if (lastOrder) {
+        document.getElementById('orderCodeInput').value = lastOrder;
+      }
+    })();
+  </script>
+</body>
+</html>

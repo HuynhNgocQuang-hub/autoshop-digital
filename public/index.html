@@ -55,7 +55,7 @@
       <a href="/tools/quick-reply" class="muted-link" style="color:#38bdf8;font-weight:600">Tạo tin chốt đơn</a>
       <a href="/tools/vietqr-card" class="muted-link" style="color:#38bdf8;font-weight:600">Tạo thẻ VietQR</a>
       <span id="modeBadge" class="pill">Đang kiểm tra...</span>
-      <a href="/admin" class="muted-link">Treasury / Admin</a>
+      <a href="/customer" class="muted-link" style="color:#86efac;font-weight:700">📦 Đơn của tôi / Tải file</a>
     </div>
   </header>
 
@@ -114,6 +114,7 @@
         <button onclick="lookupOrder()">Tra cứu</button>
       </div>
       <div id="lookupResult" style="font-size:0.88rem;color:var(--muted)"></div>
+      <a href="/customer" style="color:#38bdf8;font-size:0.84rem;text-decoration:none;display:inline-block;margin-top:8px">Mở Cổng Khách Hàng (tra cứu theo Email &amp; lịch sử đơn) →</a>
     </div>
 
     <div class="card">
@@ -240,7 +241,14 @@
         body: JSON.stringify({ productId, customerEmail, promoCode })
       });
       const order = await res.json();
-      if (order.orderCode) localStorage.setItem('autoshop_last_order', order.orderCode);
+      if (order.orderCode) {
+        localStorage.setItem('autoshop_last_order', order.orderCode);
+        try {
+          const hist = JSON.parse(localStorage.getItem('autoshop_order_history') || '[]');
+          const nextHist = [order.orderCode, ...(Array.isArray(hist) ? hist.filter((c) => c !== order.orderCode) : [])].slice(0, 10);
+          localStorage.setItem('autoshop_order_history', JSON.stringify(nextHist));
+        } catch {}
+      }
       document.getElementById('mTitle').textContent = `Đơn ${order.orderCode}`;
       const body = document.getElementById('mBody');
 
@@ -278,7 +286,7 @@
       } else {
         body.innerHTML = `
           <div class="box">Sản phẩm: <strong>${escHtml(order.productName)}</strong><br>Số tiền: <strong>${fmt(order.amountVnd)}</strong><br>Mã đơn: <strong>${escHtml(order.orderCode)}</strong></div>
-          <div class="box" style="border-color:#854d0e;color:#fde68a">Hệ thống đang ở chế độ Sandbox (chưa cấu hình STK ngân hàng trong <code>.env</code>). Bạn có thể vào <a href="/admin" style="color:#38bdf8">/admin</a> để xác nhận đơn thử nghiệm.</div>
+          <div class="box" style="border-color:#854d0e;color:#fde68a">Hệ thống đang ở chế độ thử nghiệm (chưa cấu hình STK nhận tiền). Vui lòng liên hệ shop qua Zalo để được hỗ trợ.</div>
           <div id="payStatus" style="text-align:center;color:#9ca3af;font-size:0.88rem">Đang chờ xác nhận đơn...</div>
         `;
       }
@@ -298,6 +306,7 @@
           <div style="color:#4ade80;font-weight:700;margin-bottom:8px">✓ Thanh toán thành công!</div>
           <div class="box">License Key: <strong>${escHtml(data.licenseKey)}</strong></div>
           <a class="dl-btn" href="${escHtml(data.downloadUrl)}">⬇ Tải xuống gói sản phẩm (.zip)</a>
+          <div style="margin-top:8px"><a href="/customer?order=${encodeURIComponent(data.orderCode)}" style="color:#93c5fd;font-size:0.82rem;text-decoration:none">Quản lý đơn &amp; tải lại sau tại Cổng Khách Hàng →</a></div>
         `;
       }
     }

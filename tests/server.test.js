@@ -212,6 +212,28 @@ test('AutoShop end-to-end survival flow', async (t) => {
   const catalogData = await (await fetch(`${baseUrl}/api/products`)).json();
   assert.equal(catalogData.products.length, 6);
 
+  // 13. Three-page separation (Guest / Customer / Admin) & customer email lookup
+  const guestRes = await fetch(`${baseUrl}/guest`);
+  assert.equal(guestRes.status, 200);
+  const guestHtml = await guestRes.text();
+  assert.ok(guestHtml.includes('/customer'));
+  assert.equal(guestHtml.includes('/admin'), false);
+
+  const customerRes = await fetch(`${baseUrl}/customer`);
+  assert.equal(customerRes.status, 200);
+  const customerHtml = await customerRes.text();
+  assert.equal(customerHtml.includes('/admin'), false);
+
+  const custOrdersRes = await fetch(`${baseUrl}/api/customer/orders?email=buyer%40example.com`);
+  assert.equal(custOrdersRes.status, 200);
+  const custOrders = await custOrdersRes.json();
+  assert.equal(custOrders.orders.length, 1);
+  assert.equal(custOrders.orders[0].status, 'PAID');
+  assert.ok(custOrders.orders[0].licenseKey && custOrders.orders[0].downloadUrl);
+
+  const badEmailRes = await fetch(`${baseUrl}/api/customer/orders?email=notanemail`);
+  assert.equal(badEmailRes.status, 400);
+
   const maint = runMaintenance({ dataDir: tempData, bankAccount: '0123456789' });
   assert.ok(fs.existsSync(maint.backupPath));
   assert.ok(fs.existsSync(maint.reportPath));

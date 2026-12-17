@@ -5,7 +5,8 @@
 ---
 
 ## 1. Các đường dẫn đang chạy công khai (HTTPS Live + MoMo `0899755721`)
-- **Trang chủ Storefront:** https://friends-vpn-perth-reviewed.trycloudflare.com
+- **Trang chủ Storefront (Guest):** https://friends-vpn-perth-reviewed.trycloudflare.com
+- **Cổng Khách Hàng (Tra cứu đơn & tải lại file):** https://friends-vpn-perth-reviewed.trycloudflare.com/customer
 - **Link ưu đãi giảm 20% tự động (`LAUNCH20`):** https://friends-vpn-perth-reviewed.trycloudflare.com/?promo=LAUNCH20
 - **Công cụ miễn phí — Tính Giá Bán & Lãi Ròng Sàn TMĐT:** https://friends-vpn-perth-reviewed.trycloudflare.com/tools/profit-calculator
 - **Công cụ miễn phí — Tạo Tin Nhắn Chốt Đơn Nhanh:** https://friends-vpn-perth-reviewed.trycloudflare.com/tools/quick-reply

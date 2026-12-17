@@ -10,6 +10,7 @@ const ROOT = path.resolve(__dirname, '..');
 test('all storefront and product HTML pages have valid inline JavaScript syntax', () => {
   const htmlFiles = [
     'public/index.html',
+    'public/customer.html',
     'public/admin.html',
     'public/tools/profit-calculator.html',
     'public/tools/quick-reply.html',
@@ -29,6 +30,13 @@ test('all storefront and product HTML pages have valid inline JavaScript syntax'
     for (const m of matches) {
       assert.doesNotThrow(() => new Function(m[1]), `Invalid JS syntax in ${rel}`);
     }
+  }
+});
+
+test('guest and customer pages never expose /admin links', () => {
+  for (const rel of ['public/index.html', 'public/customer.html']) {
+    const content = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+    assert.equal(content.includes('/admin'), false, `${rel} must not expose /admin`);
   }
 });
 
