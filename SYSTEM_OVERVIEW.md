@@ -79,6 +79,7 @@ d:\Shop
 - `GET /` — Trang Storefront (`public/index.html`).
 - `GET /tools/profit-calculator` — Công cụ miễn phí tính giá bán, phí sàn Shopee/TikTok/COD và điểm hòa vốn (`public/tools/profit-calculator.html`) dùng kéo traffic tự nhiên.
 - `GET /tools/quick-reply` — Công cụ miễn phí tạo nhanh tin nhắn chốt đơn, gửi STK, xác nhận COD và nhắc thanh toán (`public/tools/quick-reply.html`).
+- `GET /tools/vietqr-card` — Công cụ miễn phí tạo thẻ chuyển khoản VietQR / MoMo nhanh (`public/tools/vietqr-card.html`).
 - `GET /robots.txt` & `GET /sitemap.xml` — Hỗ trợ SEO lập chỉ mục trang chủ, công cụ miễn phí và demo.
 - `GET /preview/:slug` — Xem Demo trực tiếp sản phẩm trước khi mua.
 - `GET /api/health` — Kiểm tra trạng thái sống (`ALIVE`), số giây uptime, `bankConfigured`, `bundlesReady`, và tóm tắt tài chính.

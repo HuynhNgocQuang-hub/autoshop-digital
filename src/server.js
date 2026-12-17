@@ -303,6 +303,10 @@ function createApp(customConfig = {}) {
         return sendFile(res, path.join(cfg.publicDir, 'tools', 'quick-reply.html'), 'text/html; charset=utf-8');
       }
 
+      if (req.method === 'GET' && (pathname === '/tools/vietqr-card' || pathname === '/tools/vietqr-card.html')) {
+        return sendFile(res, path.join(cfg.publicDir, 'tools', 'vietqr-card.html'), 'text/html; charset=utf-8');
+      }
+
       if (req.method === 'GET' && pathname === '/robots.txt') {
         const txt = `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nSitemap: ${url.origin}/sitemap.xml\n`;
         res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Content-Length': Buffer.byteLength(txt) });
@@ -310,7 +314,7 @@ function createApp(customConfig = {}) {
       }
 
       if (req.method === 'GET' && pathname === '/sitemap.xml') {
-        const paths = ['/', '/tools/profit-calculator', '/tools/quick-reply', '/preview/vietqr-pos-kit', '/preview/mini-storefront-template', '/preview/ai-sales-prompts-pack'];
+        const paths = ['/', '/tools/profit-calculator', '/tools/quick-reply', '/tools/vietqr-card', '/preview/vietqr-pos-kit', '/preview/mini-storefront-template', '/preview/ai-sales-prompts-pack'];
         const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths
           .map((p) => `  <url><loc>${url.origin}${p}</loc></url>`)
           .join('\n')}\n</urlset>\n`;

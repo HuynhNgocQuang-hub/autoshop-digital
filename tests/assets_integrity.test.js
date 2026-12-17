@@ -12,6 +12,7 @@ test('all storefront and product HTML pages have valid inline JavaScript syntax'
     'public/admin.html',
     'public/tools/profit-calculator.html',
     'public/tools/quick-reply.html',
+    'public/tools/vietqr-card.html',
     'products/vietqr-pos-kit/index.html',
     'products/mini-storefront-template/index.html',
     'products/ai-sales-prompts-pack/prompt-studio.html',

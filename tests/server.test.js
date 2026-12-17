@@ -115,6 +115,9 @@ test('AutoShop end-to-end survival flow', async (t) => {
   const replyToolRes = await fetch(`${baseUrl}/tools/quick-reply`);
   assert.equal(replyToolRes.status, 200);
 
+  const qrCardRes = await fetch(`${baseUrl}/tools/vietqr-card`);
+  assert.equal(qrCardRes.status, 200);
+
   // 7. Combo 3-in-1 bundle order & download
   const comboOrderRes = await fetch(`${baseUrl}/api/orders`, {
     method: 'POST',
