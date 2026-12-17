@@ -127,6 +127,7 @@
           <div><span>Quảng cáo / đơn</span><span id="bAds">0 đ</span></div>
           <div><span>Dự phòng hoàn đơn</span><span id="bReturn">0 đ</span></div>
         </div>
+        <button id="copyCalcBtn" onclick="copyCalcResult()" style="margin-top:12px;width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:9px;background:#1f2937;color:#f9fafb;font-weight:700;cursor:pointer">📋 Copy Kết Quả Tính Toán</button>
 
         <div class="cta">
           <h3>Muốn tự động lưu sổ đơn, tính lãi &amp; xuất VietQR không mất phí tháng?</h3>
@@ -145,14 +146,7 @@
       if (ch === 'shopee') document.getElementById('feePct').value = 11;
       else if (ch === 'tiktok') document.getElementById('feePct').value = 9;
       else if (ch === 'cod') document.getElementById('feePct').value = 2;
-      function applyTargetPrice() {
-      if (window._suggestedPrice > 0) {
-        document.getElementById('price').value = window._suggestedPrice;
-        calc();
-      }
-    }
-
-    calc();
+      calc();
     }
 
     function calc() {
@@ -194,6 +188,20 @@
         document.getElementById('price').value = window._suggestedPrice;
         calc();
       }
+    }
+
+    function copyCalcResult() {
+      const text = [
+        `📊 Kết quả tính giá bán (${document.getElementById('channel').selectedOptions[0].text}):`,
+        `• Giá bán: ${document.getElementById('bPrice').textContent}`,
+        `• Lãi ròng thực tế: ${document.getElementById('netProfit').textContent} (${document.getElementById('marginPct').textContent})`,
+        `• Giá hòa vốn: ${document.getElementById('breakEven').textContent}`,
+        `Tính miễn phí tại: ${location.href}`
+      ].join('\n');
+      navigator.clipboard?.writeText(text);
+      const btn = document.getElementById('copyCalcBtn');
+      btn.textContent = '✓ Đã copy kết quả!';
+      setTimeout(() => { btn.textContent = '📋 Copy Kết Quả Tính Toán'; }, 1500);
     }
 
     calc();
