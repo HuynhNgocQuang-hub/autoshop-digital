@@ -36,6 +36,7 @@
           <option value="Ads">Facebook / Threads Ads</option>
           <option value="Close">Xử lý từ chối &amp; Chốt đơn</option>
         </select>
+        <input id="q" placeholder="Tìm theo từ khóa..." oninput="render()" />
       </div>
     </div>
     <div class="list" id="list"></div>
@@ -75,25 +76,40 @@
       { cat: 'Close', title: 'Chăm sóc khách cũ ra mẫu mới', text: 'Viết tin nhắn gửi khách từng mua {NAME} để giới thiệu sản phẩm mới kèm ưu đãi riêng cho khách thân thiết.' }
     ];
 
+    const PS_KEY = 'autoshop_prompt_studio_v1';
+    const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    (function loadSaved() {
+      const saved = JSON.parse(localStorage.getItem(PS_KEY) || '{}');
+      if (saved.name) document.getElementById('pName').value = saved.name;
+      if (saved.price) document.getElementById('pPrice').value = saved.price;
+      if (saved.pain) document.getElementById('pPain').value = saved.pain;
+    })();
+
     function render() {
       const name = document.getElementById('pName').value.trim() || '[TÊN SẢN PHẨM]';
       const price = document.getElementById('pPrice').value.trim() || '[GIÁ]';
       const pain = document.getElementById('pPain').value.trim() || '[NỖI ĐAU KHÁCH]';
       const cat = document.getElementById('cat').value;
-      const items = PROMPTS.filter(p => cat === 'ALL' || p.cat === cat);
+      const q = (document.getElementById('q')?.value || '').trim().toLowerCase();
+      localStorage.setItem(PS_KEY, JSON.stringify({
+        name: document.getElementById('pName').value,
+        price: document.getElementById('pPrice').value,
+        pain: document.getElementById('pPain').value,
+      }));
+      const items = PROMPTS.filter(p => (cat === 'ALL' || p.cat === cat) && (!q || p.title.toLowerCase().includes(q) || p.text.toLowerCase().includes(q)));
 
-      document.getElementById('list').innerHTML = items.map((p, i) => {
+      document.getElementById('list').innerHTML = items.length ? items.map((p, i) => {
         const filled = p.text.replaceAll('{NAME}', name).replaceAll('{PRICE}', price).replaceAll('{PAIN}', pain);
         return `
           <div class="item">
             <div class="item-head">
-              <div><span class="tag">${p.cat}</span> <strong style="margin-left:6px">${p.title}</strong></div>
+              <div><span class="tag">${escHtml(p.cat)}</span> <strong style="margin-left:6px">${escHtml(p.title)}</strong></div>
               <button onclick="copyPrompt(${i}, this)">Copy Prompt</button>
             </div>
-            <pre id="pr_${i}">${filled}</pre>
+            <pre id="pr_${i}">${escHtml(filled)}</pre>
           </div>
         `;
-      }).join('');
+      }).join('') : '<div class="item" style="color:#9ca3af">Không tìm thấy prompt phù hợp.</div>';
     }
 
     function copyPrompt(i, btn) {
