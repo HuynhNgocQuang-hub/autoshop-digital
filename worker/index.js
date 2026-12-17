@@ -213,6 +213,18 @@ function safeNextPath(raw, fallback) {
   return !s || !s.startsWith('/') || s.startsWith('//') ? fallback : s;
 }
 
+function roleHome(role) {
+  return role === 'admin' ? '/admin' : '/customer';
+}
+
+function roleDest(role, next) {
+  const n = safeNextPath(next, '');
+  if (!n) return roleHome(role);
+  if (role === 'admin' && (n.startsWith('/customer') || n === '/login' || n === '/register')) return '/admin';
+  if (role !== 'admin' && n.startsWith('/admin')) return '/customer';
+  return n;
+}
+
 function jsonRes(status, data, headersObj = {}) {
   const h = new Headers({ 'Content-Type': 'application/json; charset=utf-8' });
   for (const [k, v] of Object.entries(headersObj)) {
@@ -485,7 +497,7 @@ export default {
           if (state.loginAttempts[id]) { delete state.loginAttempts[id]; await writeState(env.SHOP_DB, state); }
           const adminUser = { id: 'ADMIN', name: 'Quản trị viên', email: cfg.adminUsername, role: 'admin', provider: 'local', tokenVersion: Number(state.adminTokenVersion || 1) };
           const token = await issueJwt(adminUser, ttlSec);
-          return jsonRes(200, { ok: true, user: adminUser, accessToken: token, tokenType: 'Bearer', redirectTo: safeNextPath(body.next, '/admin') }, { 'Set-Cookie': makeCookie('autoshop_jwt', token, request, ttlSec) });
+          return jsonRes(200, { ok: true, user: adminUser, accessToken: token, tokenType: 'Bearer', redirectTo: roleDest('admin', body.next) }, { 'Set-Cookie': makeCookie('autoshop_jwt', token, request, ttlSec) });
         }
         const u = state.users.find((x) => x.email === id);
         if (!u || !(await verifyPassword(pw, u.passwordSalt, u.passwordHash))) {
@@ -495,7 +507,7 @@ export default {
         if (state.loginAttempts[id]) { delete state.loginAttempts[id]; await writeState(env.SHOP_DB, state); }
         const pub = { id: u.id, name: u.name, email: u.email, role: u.role || 'customer', provider: u.provider || 'local', tokenVersion: Number(u.tokenVersion || 1) };
         const token = await issueJwt(pub, ttlSec);
-        return jsonRes(200, { ok: true, user: pub, accessToken: token, tokenType: 'Bearer', redirectTo: safeNextPath(body.next, '/customer') }, { 'Set-Cookie': makeCookie('autoshop_jwt', token, request, ttlSec) });
+        return jsonRes(200, { ok: true, user: pub, accessToken: token, tokenType: 'Bearer', redirectTo: roleDest(pub.role, body.next) }, { 'Set-Cookie': makeCookie('autoshop_jwt', token, request, ttlSec) });
       }
 
       if (method === 'POST' && pathname === '/api/auth/refresh') {
@@ -557,7 +569,7 @@ export default {
         const codeVerifier = b64uEncode(verifierBytes);
         const digest = await crypto.subtle.digest('SHA-256', enc.encode(codeVerifier));
         const codeChallenge = b64uEncode(new Uint8Array(digest));
-        const stateJwt = await signJwt({ nonce, codeVerifier, next: safeNextPath(url.searchParams.get('next'), '/customer') }, cfg.jwtSecret, 600);
+        const stateJwt = await signJwt({ nonce, codeVerifier, next: safeNextPath(url.searchParams.get('next'), '') }, cfg.jwtSecret, 600);
         const redirectUri = gCfg.redirectUri || `${url.origin}/api/auth/google/callback`;
         const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
         authUrl.searchParams.set('client_id', gCfg.clientId);
@@ -598,7 +610,7 @@ export default {
           await writeState(env.SHOP_DB, state);
           const role = gCfg.adminEmails.includes(email) ? 'admin' : (u.role || 'customer');
           const token = await issueJwt({ id: u.id, name: u.name, email, role, provider: 'google', tokenVersion: role === 'admin' ? Number(state.adminTokenVersion || 1) : Number(u.tokenVersion || 1) });
-          return redirectRes(safeNextPath(stateData.next, role === 'admin' ? '/admin' : '/customer'), [makeCookie('autoshop_jwt', token, request, 7 * 86400), makeCookie('autoshop_oauth_state', '', request, 0)]);
+          return redirectRes(roleDest(role, stateData.next), [makeCookie('autoshop_jwt', token, request, 7 * 86400), makeCookie('autoshop_oauth_state', '', request, 0)]);
         } catch (err) {
           state.logs.unshift({ at: new Date().toISOString(), event: 'OAUTH_GOOGLE_ERROR', detail: sanitizeText(err?.message || 'OAuth exchange failed', 200) });
           await writeState(env.SHOP_DB, state);
@@ -818,6 +830,12 @@ export default {
       };
       if (method === 'GET' && htmlRoutes[pathname]) {
         const [assetKey, visitKey] = htmlRoutes[pathname];
+        if (assetKey === 'admin') {
+          if (!authUser) return redirectRes('/login?next=/admin');
+          if (authUser.role !== 'admin') return redirectRes('/customer');
+        }
+        if (assetKey === 'customer' && authUser && authUser.role === 'admin') return redirectRes('/admin');
+        if (assetKey === 'login' && authUser && url.searchParams.get('switch') !== '1') return redirectRes(roleHome(authUser.role));
         const html = await env.SHOP_ASSETS_KV.get(`html:${assetKey}`);
         if (!html) return new Response('Assets not synced yet. Run sync_worker_assets.js.', { status: 503 });
         if (visitKey) {

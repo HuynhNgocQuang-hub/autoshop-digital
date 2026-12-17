@@ -365,6 +365,18 @@ test('AutoShop end-to-end survival flow', async (t) => {
   });
   assert.equal(adminViaCookie.status, 200);
 
+  // Role-based page separation checks
+  const anonAdminRes = await fetch(`${baseUrl}/admin`, { redirect: 'manual' });
+  assert.equal(anonAdminRes.status, 302);
+  assert.equal(anonAdminRes.headers.get('location'), '/login?next=/admin');
+  assert.equal((await fetch(`${baseUrl}/admin`, { headers: { cookie: adminCookie }, redirect: 'manual' })).status, 200);
+  const adminOnCustRes = await fetch(`${baseUrl}/customer`, { headers: { cookie: adminCookie }, redirect: 'manual' });
+  assert.equal(adminOnCustRes.status, 302);
+  assert.equal(adminOnCustRes.headers.get('location'), '/admin');
+  const adminOnLoginRes = await fetch(`${baseUrl}/login`, { headers: { cookie: adminCookie }, redirect: 'manual' });
+  assert.equal(adminOnLoginRes.status, 302);
+  assert.equal(adminOnLoginRes.headers.get('location'), '/admin');
+
   // 15. Admin Maintenance Mode Toggle (503 for Guests, 200 for Admin & Health)
   const maintOnRes = await fetch(`${baseUrl}/api/admin/maintenance`, {
     method: 'POST',
@@ -422,6 +434,10 @@ test('Google OAuth2 login flow uses PKCE S256, Admin dynamic config, and rejects
     dataDir: tempData,
     adminToken: 'oauth-admin-tok',
     jwtSecret: 'oauth-test-secret',
+    googleClientId: '',
+    googleClientSecret: '',
+    googleRedirectUri: '',
+    googleAdminEmails: [],
     googleOAuthExchange: async ({ code, codeVerifier }) => {
       capturedVerifier = codeVerifier || '';
       if (code === 'bad-code') throw new Error('Invalid code');
@@ -496,4 +512,9 @@ test('Google OAuth2 login flow uses PKCE S256, Admin dynamic config, and rejects
   assert.equal(meRes.user.email, 'googleuser@gmail.com');
   assert.equal(meRes.user.provider, 'google');
   assert.equal(meRes.user.role, 'customer');
+
+  const custOnAdminPage = await fetch(`${baseUrl}/admin`, { headers: { cookie: jwtCookie }, redirect: 'manual' });
+  assert.equal(custOnAdminPage.status, 302);
+  assert.equal(custOnAdminPage.headers.get('location'), '/customer');
+  assert.equal((await fetch(`${baseUrl}/customer`, { headers: { cookie: jwtCookie }, redirect: 'manual' })).status, 200);
 });

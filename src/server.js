@@ -101,6 +101,18 @@ function safeNextPath(raw, fallback) {
   return s;
 }
 
+function roleHome(role) {
+  return role === 'admin' ? '/admin' : '/customer';
+}
+
+function roleDest(role, next) {
+  const n = safeNextPath(next, '');
+  if (!n) return roleHome(role);
+  if (role === 'admin' && (n.startsWith('/customer') || n === '/login' || n === '/register')) return '/admin';
+  if (role !== 'admin' && n.startsWith('/admin')) return '/customer';
+  return n;
+}
+
 function safeEqual(a, b) {
   const bufA = Buffer.from(String(a || ''), 'utf8');
   const bufB = Buffer.from(String(b || ''), 'utf8');
@@ -307,7 +319,7 @@ function createApp(customConfig = {}) {
           return sendJson(
             res,
             200,
-            { ok: true, user: adminUser, accessToken: token, tokenType: 'Bearer', redirectTo: safeNextPath(body.next, '/admin') },
+            { ok: true, user: adminUser, accessToken: token, tokenType: 'Bearer', redirectTo: roleDest('admin', body.next) },
             { 'Set-Cookie': makeCookie('autoshop_jwt', token, req, ttlSec) }
           );
         }
@@ -322,7 +334,7 @@ function createApp(customConfig = {}) {
         return sendJson(
           res,
           200,
-          { ok: true, user: customer, accessToken: token, tokenType: 'Bearer', redirectTo: safeNextPath(body.next, '/customer') },
+          { ok: true, user: customer, accessToken: token, tokenType: 'Bearer', redirectTo: roleDest(customer.role || 'customer', body.next) },
           { 'Set-Cookie': makeCookie('autoshop_jwt', token, req, ttlSec) }
         );
       }
@@ -407,7 +419,7 @@ function createApp(customConfig = {}) {
         const nonce = crypto.randomBytes(16).toString('hex');
         const codeVerifier = crypto.randomBytes(32).toString('base64url');
         const codeChallenge = crypto.createHash('sha256').update(codeVerifier).digest('base64url');
-        const nextUrl = safeNextPath(url.searchParams.get('next'), '/customer');
+        const nextUrl = safeNextPath(url.searchParams.get('next'), '');
         const stateJwt = signJwt({ nonce, codeVerifier, next: nextUrl }, jwtSecret, 600);
         const redirectUri = gCfg.redirectUri || `${getPublicOrigin(req, url)}/api/auth/google/callback`;
         const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
@@ -470,9 +482,8 @@ function createApp(customConfig = {}) {
             user.role = 'admin';
           }
           const token = issueAuthJwt(user);
-          const fallbackDest = user.role === 'admin' ? '/admin' : '/customer';
           res.writeHead(302, {
-            Location: safeNextPath(stateData.next, fallbackDest),
+            Location: roleDest(user.role, stateData.next),
             'Set-Cookie': [
               makeCookie('autoshop_jwt', token, req, 7 * 86400),
               makeCookie('autoshop_oauth_state', '', req, 0),
@@ -809,15 +820,31 @@ function createApp(customConfig = {}) {
       }
 
       if (req.method === 'GET' && (pathname === '/customer' || pathname === '/customer.html')) {
+        if (authUser && authUser.role === 'admin') {
+          res.writeHead(302, { Location: '/admin' });
+          return res.end();
+        }
         store.recordVisit('customer');
         return sendFile(res, path.join(cfg.publicDir, 'customer.html'), 'text/html; charset=utf-8');
       }
 
       if (req.method === 'GET' && (pathname === '/login' || pathname === '/login.html' || pathname === '/register')) {
+        if (authUser && url.searchParams.get('switch') !== '1') {
+          res.writeHead(302, { Location: roleHome(authUser.role) });
+          return res.end();
+        }
         return sendFile(res, path.join(cfg.publicDir, 'login.html'), 'text/html; charset=utf-8');
       }
 
       if (req.method === 'GET' && (pathname === '/admin' || pathname === '/admin.html')) {
+        if (!authUser) {
+          res.writeHead(302, { Location: '/login?next=/admin' });
+          return res.end();
+        }
+        if (authUser.role !== 'admin') {
+          res.writeHead(302, { Location: '/customer' });
+          return res.end();
+        }
         return sendFile(res, path.join(cfg.publicDir, 'admin.html'), 'text/html; charset=utf-8');
       }
 

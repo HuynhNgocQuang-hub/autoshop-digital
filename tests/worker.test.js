@@ -130,6 +130,7 @@ test('Cloudflare Worker serves storefront, JWT + Google OAuth2 auth, payments, z
     headers: { cookie: stateCookie },
   });
   assert.equal(gCb.status, 302);
+  assert.equal(gCb.headers.get('location'), '/customer');
   const rawSetCookies = gCb.headers.getSetCookie ? gCb.headers.getSetCookie() : [gCb.headers.get('set-cookie') || ''];
   const custJwtCookie = rawSetCookies.find((c) => c.startsWith('autoshop_jwt=')).split(';')[0];
   const meCust = await (await call('/api/auth/me', { headers: { cookie: custJwtCookie } })).json();
@@ -143,6 +144,22 @@ test('Cloudflare Worker serves storefront, JWT + Google OAuth2 auth, payments, z
   });
   assert.equal(adminLogin.status, 200);
   const { accessToken: adminJwt } = await adminLogin.json();
+
+  // Role-based page separation checks (while both adminJwt and custJwtCookie are valid)
+  const anonAdmin = await call('/admin');
+  assert.equal(anonAdmin.status, 302);
+  assert.equal(anonAdmin.headers.get('location'), '/login?next=/admin');
+  assert.equal((await call('/admin', { headers: { authorization: `Bearer ${adminJwt}` } })).status, 200);
+  const custOnAdmin = await call('/admin', { headers: { cookie: custJwtCookie } });
+  assert.equal(custOnAdmin.status, 302);
+  assert.equal(custOnAdmin.headers.get('location'), '/customer');
+  const adminOnCust = await call('/customer', { headers: { authorization: `Bearer ${adminJwt}` } });
+  assert.equal(adminOnCust.status, 302);
+  assert.equal(adminOnCust.headers.get('location'), '/admin');
+  assert.equal((await call('/customer')).status, 200);
+  const custOnLogin = await call('/login', { headers: { cookie: custJwtCookie } });
+  assert.equal(custOnLogin.status, 302);
+  assert.equal(custOnLogin.headers.get('location'), '/customer');
 
   const maintOn = await call('/api/admin/maintenance', {
     method: 'POST',
