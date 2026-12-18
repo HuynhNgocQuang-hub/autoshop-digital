@@ -94,6 +94,16 @@
     </div>
   </section>
 
+  <div style="max-width:1060px;margin:14px auto 0;padding:0 20px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+    <div id="catFilterBar" style="display:flex;gap:8px;flex-wrap:wrap">
+      <button onclick="setCatFilter('all', this)" style="background:#22c55e;color:#052e16;padding:6px 12px;font-size:0.82rem;border-radius:99px">Tất cả (6)</button>
+      <button onclick="setCatFilter('pos', this)" style="background:#111827;color:#d1d5db;border:1px solid var(--border);padding:6px 12px;font-size:0.82rem;border-radius:99px">💳 Chốt đơn &amp; VietQR</button>
+      <button onclick="setCatFilter('ops', this)" style="background:#111827;color:#d1d5db;border:1px solid var(--border);padding:6px 12px;font-size:0.82rem;border-radius:99px">📦 Quản lý Kho &amp; Hóa đơn</button>
+      <button onclick="setCatFilter('ai', this)" style="background:#111827;color:#d1d5db;border:1px solid var(--border);padding:6px 12px;font-size:0.82rem;border-radius:99px">🤖 AI Content &amp; Combo</button>
+    </div>
+    <button onclick="copyReferralLink(this)" style="background:#0f172a;color:#38bdf8;border:1px solid #0369a1;padding:6px 12px;font-size:0.82rem;border-radius:99px">🔗 Chia sẻ link giảm 20%</button>
+  </div>
+
   <main class="grid" id="catalog"></main>
 
   <section style="max-width:1060px;margin:0 auto;padding:0 20px 24px">
@@ -154,6 +164,15 @@
     let activePromo = null;
     let catalogProducts = [];
     let supportZalo = '';
+    let activeCat = 'all';
+    const CAT_MAP = {
+      'vietqr-pos-kit': 'pos',
+      'mini-storefront-template': 'pos',
+      'shop-automation-pack': 'ops',
+      'inventory-tracker-kit': 'ops',
+      'ai-sales-prompts-pack': 'ai',
+      'autoshop-combo-all': 'ai'
+    };
     const fmt = (n) => Number(n || 0).toLocaleString('vi-VN') + ' đ';
     const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -192,8 +211,32 @@
       return box(`<rect x="14" y="14" width="292" height="82" rx="10" fill="#052e16" stroke="#22c55e"/><text x="160" y="40" font-size="12" text-anchor="middle" fill="#86efac" font-family="sans-serif" font-weight="bold">ALL-IN-ONE • 5 CÔNG CỤ</text><rect x="28" y="54" width="48" height="26" rx="5" fill="#111827" stroke="#22c55e"/><rect x="82" y="54" width="48" height="26" rx="5" fill="#111827" stroke="#38bdf8"/><rect x="136" y="54" width="48" height="26" rx="5" fill="#111827" stroke="#a855f7"/><rect x="190" y="54" width="48" height="26" rx="5" fill="#111827" stroke="#f59e0b"/><rect x="244" y="54" width="48" height="26" rx="5" fill="#111827" stroke="#ef4444"/><text x="52" y="70" font-size="8" text-anchor="middle" fill="#f9fafb" font-family="sans-serif">VietQR</text><text x="106" y="70" font-size="8" text-anchor="middle" fill="#f9fafb" font-family="sans-serif">Python</text><text x="160" y="70" font-size="8" text-anchor="middle" fill="#f9fafb" font-family="sans-serif">BioShop</text><text x="214" y="70" font-size="8" text-anchor="middle" fill="#f9fafb" font-family="sans-serif">Prompts</text><text x="268" y="70" font-size="8" text-anchor="middle" fill="#f9fafb" font-family="sans-serif">Kho SKU</text>`);
     }
 
+    function setCatFilter(cat, btn) {
+      activeCat = cat;
+      document.querySelectorAll('#catFilterBar button').forEach((b) => {
+        b.style.background = '#111827';
+        b.style.color = '#d1d5db';
+        b.style.border = '1px solid var(--border)';
+      });
+      if (btn) {
+        btn.style.background = '#22c55e';
+        btn.style.color = '#052e16';
+        btn.style.border = 'none';
+      }
+      renderCatalog();
+    }
+
+    function copyReferralLink(btn) {
+      const link = location.origin + '/?promo=LAUNCH20';
+      navigator.clipboard?.writeText(link);
+      const old = btn.textContent;
+      btn.textContent = '✓ Đã copy link giảm 20%!';
+      setTimeout(() => { btn.textContent = old; }, 1400);
+    }
+
     function renderCatalog() {
-      document.getElementById('catalog').innerHTML = catalogProducts.map(p => {
+      const list = activeCat === 'all' ? catalogProducts : catalogProducts.filter((p) => CAT_MAP[p.id] === activeCat || p.id === 'autoshop-combo-all');
+      document.getElementById('catalog').innerHTML = list.map(p => {
         const finalPrice = activePromo ? Math.max(1000, Math.round(p.priceVnd * (100 - activePromo.discountPct) / 100)) : p.priceVnd;
         const strikePrice = activePromo ? p.priceVnd : p.compareAtVnd;
         const savedVnd = strikePrice && strikePrice > finalPrice ? strikePrice - finalPrice : 0;
