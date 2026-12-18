@@ -84,7 +84,7 @@ test('Cloudflare Worker serves storefront, JWT + Google OAuth2 auth, payments, z
   });
   assert.equal(syncRes.status, 200);
   const syncJson = await syncRes.json();
-  assert.equal(syncJson.counts.bundles, 7);
+  assert.equal(syncJson.counts.bundles, 8);
 
   // 2. Health & 3-page checks
   const health = await (await call('/api/health')).json();

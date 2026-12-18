@@ -1011,7 +1011,7 @@ function createApp(customConfig = {}) {
       }
 
       if (req.method === 'GET' && pathname === '/sitemap.xml') {
-        const paths = ['/', '/customer', '/tools/profit-calculator', '/tools/quick-reply', '/tools/vietqr-card', '/tools/cod-fee-calculator', '/tools/tiktok-shopee-caption', '/tools/break-even-roas', '/preview/shopee-tiktok-profit-excel', '/preview/vietqr-pos-kit', '/preview/shop-automation-pack', '/preview/mini-storefront-template', '/preview/ai-sales-prompts-pack', '/preview/inventory-tracker-kit'];
+        const paths = ['/', '/customer', '/tools/profit-calculator', '/tools/quick-reply', '/tools/vietqr-card', '/tools/cod-fee-calculator', '/tools/tiktok-shopee-caption', '/tools/break-even-roas', '/preview/shopee-tiktok-profit-excel', '/preview/seller-thankyou-scripts-kit', '/preview/vietqr-pos-kit', '/preview/shop-automation-pack', '/preview/mini-storefront-template', '/preview/ai-sales-prompts-pack', '/preview/inventory-tracker-kit'];
         const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths
           .map((p) => `  <url><loc>${url.origin}${p}</loc></url>`)
           .join('\n')}\n</urlset>\n`;

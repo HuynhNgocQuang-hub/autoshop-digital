@@ -95,19 +95,36 @@ const CATALOG = [
     ],
   },
   {
+    id: 'seller-thankyou-scripts-kit',
+    slug: 'seller-thankyou-scripts-kit',
+    name: 'Bộ Thẻ Cảm Ơn In A4 & Kịch Bản Chốt Đơn',
+    badge: 'MỞ DÙNG NGAY • KHÔNG CẦN CODE',
+    tagline: 'Tạo & in ngay thẻ cảm ơn kẹp gói hàng xin 5 sao + 50+ mẫu tin nhắn chốt đơn, xử lý từ chối chép là dùng.',
+    priceVnd: 12000,
+    compareAtVnd: 39000,
+    priceUsd: 1,
+    bundleFile: 'seller-thankyou-scripts-kit.zip',
+    deliverables: ['thank-you-cards-print.html', 'KICH_BAN_CHOT_DON_VA_XU_LY_TU_CHOI.txt', 'README.txt'],
+    features: [
+      'Điền tên shop rồi bấm In / Xuất PDF 4 thẻ/trang A4 ngay lập tức',
+      'Kèm kịch bản chào khách, xử lý chê đắt, nhắc CK & xin đánh giá 5 sao',
+      'Không cần biết code hay phần mềm thiết kế phức tạp',
+    ],
+  },
+  {
     id: 'autoshop-combo-all',
     slug: 'autoshop-combo-all',
-    name: 'Full Combo 6-in-1 (All-in-One)',
-    badge: 'BEST VALUE • TIẾT KIỆM 76%',
-    tagline: 'Trọn bộ cả 6 công cụ (Excel Lãi Lỗ + VietQR POS + Automation Pack + BioShop + 30+ AI Prompts + Quản Lý Kho) trong 1 gói.',
+    name: 'Full Combo 7-in-1 (All-in-One)',
+    badge: 'BEST VALUE • TIẾT KIỆM 79%',
+    tagline: 'Trọn bộ cả 7 công cụ (Excel Lãi Lỗ + Thẻ Cảm Ơn & Kịch Bản + VietQR POS + Automation Pack + BioShop + 30+ AI Prompts + Quản Lý Kho) trong 1 gói.',
     priceVnd: 20000,
-    compareAtVnd: 82000,
+    compareAtVnd: 94000,
     priceUsd: 1,
     bundleFile: 'autoshop-combo-all.zip',
-    deliverables: ['6 thư mục công cụ', 'README.txt All-in-One'],
+    deliverables: ['7 thư mục công cụ', 'README.txt All-in-One'],
     features: [
-      'Bao gồm trọn bộ 6 sản phẩm số đang bán trên AutoShop',
-      'Tiết kiệm 62.000 đ so với mua lẻ từng bộ',
+      'Bao gồm trọn bộ 7 sản phẩm số đang bán trên AutoShop',
+      'Tiết kiệm 74.000 đ so với mua lẻ từng bộ',
       'Kèm hướng dẫn triển khai nhanh All-in-One',
     ],
   },
@@ -982,7 +999,7 @@ export default {
       }
 
       if (method === 'GET' && pathname === '/sitemap.xml') {
-        const paths = ['/', '/customer', '/tools/profit-calculator', '/tools/quick-reply', '/tools/vietqr-card', '/tools/cod-fee-calculator', '/tools/tiktok-shopee-caption', '/tools/break-even-roas', '/preview/shopee-tiktok-profit-excel', '/preview/vietqr-pos-kit', '/preview/shop-automation-pack', '/preview/mini-storefront-template', '/preview/ai-sales-prompts-pack', '/preview/inventory-tracker-kit'];
+        const paths = ['/', '/customer', '/tools/profit-calculator', '/tools/quick-reply', '/tools/vietqr-card', '/tools/cod-fee-calculator', '/tools/tiktok-shopee-caption', '/tools/break-even-roas', '/preview/shopee-tiktok-profit-excel', '/preview/seller-thankyou-scripts-kit', '/preview/vietqr-pos-kit', '/preview/shop-automation-pack', '/preview/mini-storefront-template', '/preview/ai-sales-prompts-pack', '/preview/inventory-tracker-kit'];
         const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((p) => `  <url><loc>${url.origin}${p}</loc></url>`).join('\n')}\n</urlset>\n`;
         return new Response(xml, { status: 200, headers: { 'Content-Type': 'application/xml; charset=utf-8' } });
       }
