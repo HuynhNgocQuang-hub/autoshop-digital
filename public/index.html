@@ -333,6 +333,11 @@
             Nội dung CK: <strong>${escHtml(order.orderCode)}</strong>
             <button onclick="copyText('${escHtml(order.orderCode)}', this)" style="padding:2px 8px;font-size:0.74rem;margin-left:6px;background:#1f2937;color:#f9fafb;border:1px solid #374151">Copy</button>
           </div>
+          ${!order.promoCode ? `
+            <div class="box" style="margin:8px 0;border-color:#15803d;background:#052e1688;display:flex;justify-content:space-between;align-items:center;gap:8px">
+              <div style="font-size:0.79rem;color:#86efac">🎁 Bạn chưa áp mã <strong>LAUNCH20 (-20%)</strong>!</div>
+              <button onclick="applyLaunch20AndRebuy('${escHtml(productId)}')" style="padding:5px 10px;font-size:0.76rem;white-space:nowrap">Áp mã giảm 20%</button>
+            </div>` : ''}
           <div class="qr-wrap">
             <img src="${order.vietqrUrl}" alt="VietQR" />
             <div style="font-size:0.82rem;margin-top:6px">Mở app MoMo hoặc Ngân hàng quét mã VietQR để chuyển khoản</div>
@@ -424,6 +429,11 @@
         await quickApplyPromo('LAUNCH20');
       }
       await buy('autoshop-combo-all');
+    }
+
+    async function applyLaunch20AndRebuy(productId) {
+      await quickApplyPromo('LAUNCH20');
+      await buy(productId);
     }
 
     function closeModal() {
