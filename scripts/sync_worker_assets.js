@@ -12,6 +12,8 @@ function collectAssetsPayload(rootDir) {
     'tools/profit-calculator': path.join(rootDir, 'public', 'tools', 'profit-calculator.html'),
     'tools/quick-reply': path.join(rootDir, 'public', 'tools', 'quick-reply.html'),
     'tools/vietqr-card': path.join(rootDir, 'public', 'tools', 'vietqr-card.html'),
+    'tools/cod-fee-calculator': path.join(rootDir, 'public', 'tools', 'cod-fee-calculator.html'),
+    'tools/tiktok-shopee-caption': path.join(rootDir, 'public', 'tools', 'tiktok-shopee-caption.html'),
   };
   const html = {};
   for (const [key, filePath] of Object.entries(htmlFiles)) {

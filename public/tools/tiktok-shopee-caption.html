@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tạo Mô Tả Sản Phẩm Chuẩn SEO Shopee &amp; Hook TikTok Miễn Phí — AutoShop Digital</title>
+  <meta name="description" content="Tạo nhanh mô tả sản phẩm chuẩn SEO Shopee và 3 câu hook mở đầu video TikTok thu hút người xem trong 3 giây. Miễn phí 100%." />
+  <meta property="og:title" content="Tạo Mô Tả Sản Phẩm Chuẩn SEO Shopee &amp; Hook TikTok Miễn Phí" />
+  <meta property="og:description" content="Chọn ngành hàng, nhập tên sản phẩm để nhận ngay mô tả Shopee chuẩn SEO và 3 hook TikTok." />
+  <meta property="og:type" content="website" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Tạo Mô Tả Shopee & Hook TikTok",
+    "applicationCategory": "BusinessApplication",
+    "operatingSystem": "Web",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "VND" }
+  }
+  </script>
+  <style>
+    :root { --bg:#090d16; --card:#111827; --border:#1f2937; --text:#f9fafb; --muted:#9ca3af; --accent:#22c55e; }
+    * { box-sizing:border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin:0; background:radial-gradient(circle at top,#111827 0%,var(--bg) 65%); color:var(--text); padding:24px 16px; min-height:100vh; }
+    .wrap { max-width:940px; margin:0 auto; }
+    .top { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:10px; }
+    .top a { color:#38bdf8; text-decoration:none; font-size:0.9rem; font-weight:600; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+    @media (max-width:780px){ .grid { grid-template-columns:1fr; } }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:20px; }
+    label { display:block; font-size:0.84rem; color:var(--muted); margin:10px 0 4px; }
+    input, select, textarea { width:100%; padding:10px 12px; border-radius:9px; border:1px solid var(--border); background:#0b1220; color:var(--text); font-size:0.92rem; }
+    textarea { min-height:240px; line-height:1.5; resize:vertical; }
+    button { margin-top:12px; width:100%; padding:11px; border:none; border-radius:9px; background:var(--accent); color:#052e16; font-weight:800; cursor:pointer; }
+    .cta { margin-top:16px; background:#0b1220; border:1px solid #166534; border-radius:12px; padding:14px; font-size:0.88rem; }
+    .cta a { color:#4ade80; font-weight:700; text-decoration:none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <a href="/">← Quay lại AutoShop Digital</a>
+      <div style="display:flex;gap:14px;flex-wrap:wrap">
+        <a href="/tools/profit-calculator">Máy tính lãi sàn</a>
+        <a href="/tools/cod-fee-calculator">Tính phí COD</a>
+        <a href="/tools/quick-reply">Tạo tin chốt đơn</a>
+      </div>
+    </div>
+
+    <h1 style="margin:0 0 6px;font-size:1.45rem">Tạo Mô Tả Chuẩn SEO Shopee &amp; Hook TikTok</h1>
+    <p style="margin:0 0 20px;color:var(--muted);font-size:0.93rem">Điền tên sản phẩm &amp; điểm nổi bật để tạo ngay bài đăng chuẩn SEO kèm 3 câu hook mở đầu video TikTok.</p>
+
+    <div class="grid">
+      <div class="card">
+        <label>Ngành hàng</label>
+        <select id="cat" onchange="gen()">
+          <option value="fashion">Thời trang / Phụ kiện</option>
+          <option value="beauty">Mỹ phẩm / Làm đẹp</option>
+          <option value="home">Gia dụng / Nhà cửa</option>
+          <option value="tech">Công nghệ / Phụ kiện điện thoại</option>
+        </select>
+
+        <label>Tên sản phẩm</label>
+        <input id="pname" value="Áo thun cotton basic form rộng" oninput="gen()" />
+
+        <label>Điểm nổi bật chính (USP)</label>
+        <input id="usp" value="Vải cotton 100% thấm hút mồ hôi, không bai nhão" oninput="gen()" />
+
+        <label>Ưu đãi / Cam kết shop</label>
+        <input id="offer" value="Đổi size miễn phí trong 7 ngày, giao hỏa tốc" oninput="gen()" />
+      </div>
+
+      <div class="card">
+        <label style="margin-top:0">Nội dung tạo sẵn (Copy dán thẳng lên Shopee / TikTok)</label>
+        <textarea id="out"></textarea>
+        <button id="copyBtn" onclick="copyText()">Copy Toàn Bộ Nội Dung</button>
+        <div class="cta">
+          💡 Muốn sở hữu trọn bộ <strong>30+ Prompt AI viết Ads, xử lý từ chối &amp; kịch bản livestream</strong>?
+          <br><a href="/preview/ai-sales-prompts-pack">Xem thử miễn phí</a> • <a href="/?product=ai-sales-prompts-pack&amp;promo=LAUNCH20">Mua ngay chỉ 31.200đ (-20%) →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function gen() {
+      const cat = document.getElementById('cat').value;
+      const pname = document.getElementById('pname').value.trim() || 'Sản phẩm';
+      const usp = document.getElementById('usp').value.trim() || 'Chất lượng cao, bền đẹp';
+      const offer = document.getElementById('offer').value.trim() || 'Bảo hành đổi trả 7 ngày';
+      const painMap = {
+        fashion: 'mặc nóng bí, nhanh xù lông',
+        beauty: 'kích ứng, hiệu quả chậm',
+        home: 'nhanh hỏng, tốn thời gian dọn dẹp',
+        tech: 'sạc chậm, dễ đứt gãy'
+      };
+      const pain = painMap[cat] || 'kém chất lượng';
+      const txt = [
+        `🔥 ${pname.toUpperCase()} — GIẢI PHÁP CHO NGƯỜI NGẠI ${pain.toUpperCase()}`,
+        ``,
+        `✅ ĐẶC ĐIỂM NỔI BẬT:`,
+        `• ${usp}`,
+        `• Thiết kế tối ưu, dễ dùng hằng ngày`,
+        `• ${offer}`,
+        ``,
+        `🎬 3 HOOK MỞ ĐẦU VIDEO TIKTOK (3 GIÂY ĐẦU):`,
+        `1. "Đừng mua ${pname} nếu bạn chưa biết điểm này!"`,
+        `2. "Tạm biệt cảnh ${pain} chỉ với ${pname} này."`,
+        `3. "Tại sao ${pname} lại được hơn nhiều shop săn đón đến vậy?"`,
+        ``,
+        `👉 Bấm vào giỏ hàng bên dưới để nhận ưu đãi hôm nay!`
+      ].join('\n');
+      document.getElementById('out').value = txt;
+    }
+
+    function copyText() {
+      navigator.clipboard?.writeText(document.getElementById('out').value);
+      const btn = document.getElementById('copyBtn');
+      btn.textContent = '✓ Đã copy nội dung!';
+      setTimeout(() => { btn.textContent = 'Copy Toàn Bộ Nội Dung'; }, 1400);
+    }
+
+    gen();
+  </script>
+</body>
+</html>
