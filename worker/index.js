@@ -939,6 +939,8 @@ export default {
         '/tools/cod-fee-calculator.html': ['tools/cod-fee-calculator', 'profitCalculator'],
         '/tools/tiktok-shopee-caption': ['tools/tiktok-shopee-caption', 'quickReply'],
         '/tools/tiktok-shopee-caption.html': ['tools/tiktok-shopee-caption', 'quickReply'],
+        '/tools/break-even-roas': ['tools/break-even-roas', 'profitCalculator'],
+        '/tools/break-even-roas.html': ['tools/break-even-roas', 'profitCalculator'],
       };
       if (method === 'GET' && htmlRoutes[pathname]) {
         const [assetKey, visitKey] = htmlRoutes[pathname];
@@ -962,7 +964,7 @@ export default {
       }
 
       if (method === 'GET' && pathname === '/sitemap.xml') {
-        const paths = ['/', '/customer', '/tools/profit-calculator', '/tools/quick-reply', '/tools/vietqr-card', '/tools/cod-fee-calculator', '/tools/tiktok-shopee-caption', '/preview/vietqr-pos-kit', '/preview/shop-automation-pack', '/preview/mini-storefront-template', '/preview/ai-sales-prompts-pack', '/preview/inventory-tracker-kit'];
+        const paths = ['/', '/customer', '/tools/profit-calculator', '/tools/quick-reply', '/tools/vietqr-card', '/tools/cod-fee-calculator', '/tools/tiktok-shopee-caption', '/tools/break-even-roas', '/preview/vietqr-pos-kit', '/preview/shop-automation-pack', '/preview/mini-storefront-template', '/preview/ai-sales-prompts-pack', '/preview/inventory-tracker-kit'];
         const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((p) => `  <url><loc>${url.origin}${p}</loc></url>`).join('\n')}\n</urlset>\n`;
         return new Response(xml, { status: 200, headers: { 'Content-Type': 'application/xml; charset=utf-8' } });
       }

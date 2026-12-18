@@ -998,6 +998,11 @@ function createApp(customConfig = {}) {
         return sendFile(res, path.join(cfg.publicDir, 'tools', 'tiktok-shopee-caption.html'), 'text/html; charset=utf-8');
       }
 
+      if (req.method === 'GET' && (pathname === '/tools/break-even-roas' || pathname === '/tools/break-even-roas.html')) {
+        store.recordVisit('profitCalculator');
+        return sendFile(res, path.join(cfg.publicDir, 'tools', 'break-even-roas.html'), 'text/html; charset=utf-8');
+      }
+
       if (req.method === 'GET' && pathname === '/robots.txt') {
         const txt = `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nSitemap: ${url.origin}/sitemap.xml\n`;
         res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Content-Length': Buffer.byteLength(txt) });
@@ -1005,7 +1010,7 @@ function createApp(customConfig = {}) {
       }
 
       if (req.method === 'GET' && pathname === '/sitemap.xml') {
-        const paths = ['/', '/customer', '/tools/profit-calculator', '/tools/quick-reply', '/tools/vietqr-card', '/tools/cod-fee-calculator', '/tools/tiktok-shopee-caption', '/preview/vietqr-pos-kit', '/preview/shop-automation-pack', '/preview/mini-storefront-template', '/preview/ai-sales-prompts-pack', '/preview/inventory-tracker-kit'];
+        const paths = ['/', '/customer', '/tools/profit-calculator', '/tools/quick-reply', '/tools/vietqr-card', '/tools/cod-fee-calculator', '/tools/tiktok-shopee-caption', '/tools/break-even-roas', '/preview/vietqr-pos-kit', '/preview/shop-automation-pack', '/preview/mini-storefront-template', '/preview/ai-sales-prompts-pack', '/preview/inventory-tracker-kit'];
         const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths
           .map((p) => `  <url><loc>${url.origin}${p}</loc></url>`)
           .join('\n')}\n</urlset>\n`;

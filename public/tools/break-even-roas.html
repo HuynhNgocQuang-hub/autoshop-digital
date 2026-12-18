@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tính ROAS Hòa Vốn &amp; Chi Phí Quảng Cáo Tối Đa (Shopee / TikTok / FB Ads) — AutoShop Digital</title>
+  <meta name="description" content="Tính nhanh ROAS hòa vốn, CPA tối đa cho phép và tỷ lệ chi phí quảng cáo/doanh thu khi chạy Shopee Ads, TikTok Ads, Facebook Ads. Miễn phí 100%." />
+  <meta property="og:title" content="Tính ROAS Hòa Vốn &amp; Chi Phí Ads Tối Đa Cho Shop Online" />
+  <meta property="og:description" content="Biết ngay ROAS tối thiểu cần đạt để không lỗ tiền quảng cáo Shopee, TikTok, Facebook Ads." />
+  <meta property="og:type" content="website" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Máy tính ROAS Hòa Vốn & Chi Phí Ads",
+    "applicationCategory": "BusinessApplication",
+    "operatingSystem": "Web",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "VND" }
+  }
+  </script>
+  <style>
+    :root { --bg:#090d16; --card:#111827; --border:#1f2937; --text:#f9fafb; --muted:#9ca3af; --accent:#22c55e; }
+    * { box-sizing:border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin:0; background:radial-gradient(circle at top,#111827 0%,var(--bg) 65%); color:var(--text); padding:24px 16px; min-height:100vh; }
+    .wrap { max-width:920px; margin:0 auto; }
+    .top { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:10px; }
+    .top a { color:#38bdf8; text-decoration:none; font-size:0.9rem; font-weight:600; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+    @media (max-width:780px){ .grid { grid-template-columns:1fr; } }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:20px; }
+    label { display:block; font-size:0.84rem; color:var(--muted); margin:10px 0 4px; }
+    input { width:100%; padding:10px 12px; border-radius:9px; border:1px solid var(--border); background:#0b1220; color:var(--text); font-size:0.94rem; }
+    .kpi { background:#0b1220; border:1px solid var(--border); border-radius:12px; padding:14px; margin-bottom:12px; }
+    .kpi small { color:var(--muted); display:block; font-size:0.8rem; }
+    .kpi strong { font-size:1.5rem; color:var(--accent); }
+    .row { display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px dashed var(--border); font-size:0.88rem; }
+    .cta { margin-top:16px; background:linear-gradient(135deg,#052e16,#0c4a6e); border:1px solid #166534; border-radius:12px; padding:14px; font-size:0.88rem; }
+    .cta a { color:#4ade80; font-weight:700; text-decoration:none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <a href="/">← Quay lại AutoShop Digital</a>
+      <div style="display:flex;gap:14px;flex-wrap:wrap">
+        <a href="/tools/profit-calculator">Máy tính lãi sàn</a>
+        <a href="/tools/cod-fee-calculator">Tính phí COD</a>
+        <a href="/tools/tiktok-shopee-caption">Mô tả Shopee &amp; Hook TikTok</a>
+      </div>
+    </div>
+
+    <h1 style="margin:0 0 6px;font-size:1.45rem">Tính ROAS Hòa Vốn &amp; CPA Tối Đa Cho Phép</h1>
+    <p style="margin:0 0 20px;color:var(--muted);font-size:0.93rem">Biết chính xác ngưỡng ROAS tối thiểu và chi phí quảng cáo tối đa trên mỗi đơn trước khi tăng ngân sách Shopee Ads / TikTok Ads / Facebook Ads.</p>
+
+    <div class="grid">
+      <div class="card">
+        <label>Giá bán trung bình / đơn (VND)</label>
+        <input id="price" type="number" value="249000" min="1000" step="1000" oninput="calc()" />
+
+        <label>Giá vốn + đóng gói / đơn (VND)</label>
+        <input id="cost" type="number" value="105000" min="0" step="1000" oninput="calc()" />
+
+        <label>% Phí sàn + thanh toán + vận chuyển</label>
+        <input id="feePct" type="number" value="12" min="0" max="80" step="0.5" oninput="calc()" />
+
+        <label>Mục tiêu lợi nhuận ròng giữ lại (% doanh thu)</label>
+        <input id="targetPct" type="number" value="15" min="0" max="70" step="1" oninput="calc()" />
+      </div>
+
+      <div class="card">
+        <div class="kpi">
+          <small>ROAS Hòa Vốn (Tối thiểu để không lỗ)</small>
+          <strong id="beRoas">0.00x</strong>
+        </div>
+        <div class="kpi">
+          <small>ROAS Mục Tiêu (Để đạt lãi ròng mong muốn)</small>
+          <strong id="targetRoas" style="color:#38bdf8;font-size:1.3rem">0.00x</strong>
+        </div>
+        <div class="row"><span>CPA Hòa Vốn (Chi phí Ads tối đa/đơn)</span><strong id="maxCpa">0 đ</strong></div>
+        <div class="row"><span>CPA Mục Tiêu (Để giữ lãi ròng)</span><strong id="targetCpa">0 đ</strong></div>
+        <div class="row"><span>% Ngân sách Ads tối đa (CIR hòa vốn)</span><span id="maxCir">0%</span></div>
+        <div class="cta">
+          💡 Muốn <strong>tăng tỷ lệ chốt &amp; giảm giá Ads với 30 Prompt AI viết Hook TikTok / Facebook Ads</strong>?
+          <br><a href="/?product=ai-sales-prompts-pack&amp;promo=LAUNCH20">Xem Bộ 30+ Prompt AI (chỉ 31.200đ -20%) →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const fmt = (n) => Math.round(n).toLocaleString('vi-VN') + ' đ';
+    function calc() {
+      const price = Math.max(1000, Number(document.getElementById('price').value || 1000));
+      const cost = Number(document.getElementById('cost').value || 0);
+      const feePct = Number(document.getElementById('feePct').value || 0) / 100;
+      const targetPct = Number(document.getElementById('targetPct').value || 0) / 100;
+
+      const contribMargin = price - cost - price * feePct;
+      const contribPct = contribMargin / price;
+      const beRoas = contribPct > 0 ? 1 / contribPct : 0;
+
+      const targetMarginVal = price * targetPct;
+      const targetCpa = Math.max(0, contribMargin - targetMarginVal);
+      const targetRoas = targetCpa > 0 ? price / targetCpa : 0;
+
+      document.getElementById('beRoas').textContent = beRoas > 0 ? beRoas.toFixed(2) + 'x' : 'Không khả thi';
+      document.getElementById('targetRoas').textContent = targetRoas > 0 ? targetRoas.toFixed(2) + 'x' : 'Giảm mục tiêu';
+      document.getElementById('maxCpa').textContent = fmt(Math.max(0, contribMargin));
+      document.getElementById('targetCpa').textContent = fmt(targetCpa);
+      document.getElementById('maxCir').textContent = Math.max(0, contribPct * 100).toFixed(1) + '%';
+    }
+    calc();
+  </script>
+</body>
+</html>
