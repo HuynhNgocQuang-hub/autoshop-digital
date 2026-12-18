@@ -43,6 +43,8 @@ function getConfig() {
       .split(',')
       .map((s) => s.trim().toLowerCase())
       .filter(Boolean),
+    telegramBotToken: env.TELEGRAM_BOT_TOKEN || '',
+    telegramChatId: env.TELEGRAM_CHAT_ID || '',
     dataDir: env.DATA_DIR || path.join(ROOT_DIR, 'data'),
     bundlesDir: path.join(ROOT_DIR, 'dist', 'bundles'),
     publicDir: path.join(ROOT_DIR, 'public'),

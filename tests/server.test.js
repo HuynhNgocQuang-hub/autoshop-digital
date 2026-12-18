@@ -443,6 +443,7 @@ test('AutoShop end-to-end survival flow', async (t) => {
 test('Google OAuth2 login flow uses PKCE S256, Admin dynamic config, and rejects invalid state', async (t) => {
   const tempData = fs.mkdtempSync(path.join(os.tmpdir(), 'autoshop-oauth-'));
   let capturedVerifier = '';
+  const tgAlerts = [];
   const { server } = createApp({
     dataDir: tempData,
     adminToken: 'oauth-admin-tok',
@@ -451,6 +452,9 @@ test('Google OAuth2 login flow uses PKCE S256, Admin dynamic config, and rejects
     googleClientSecret: '',
     googleRedirectUri: '',
     googleAdminEmails: [],
+    telegramSend: async (msg) => {
+      tgAlerts.push(msg);
+    },
     googleOAuthExchange: async ({ code, codeVerifier }) => {
       capturedVerifier = codeVerifier || '';
       if (code === 'bad-code') throw new Error('Invalid code');
@@ -530,4 +534,17 @@ test('Google OAuth2 login flow uses PKCE S256, Admin dynamic config, and rejects
   assert.equal(custOnAdminPage.status, 302);
   assert.equal(custOnAdminPage.headers.get('location'), '/customer');
   assert.equal((await fetch(`${baseUrl}/customer`, { headers: { cookie: jwtCookie }, redirect: 'manual' })).status, 200);
+
+  const tgRes = await fetch(`${baseUrl}/api/admin/telegram`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-admin-token': 'oauth-admin-tok' },
+    body: JSON.stringify({ botToken: '123456:TEST-TG-TOKEN', chatId: '5455096779', test: true }),
+  });
+  assert.equal(tgRes.status, 200);
+  const tgJson = await tgRes.json();
+  assert.equal(tgJson.telegram.configured, true);
+  assert.equal(tgJson.telegram.chatId, '5455096779');
+  assert.equal(JSON.stringify(tgJson).includes('TEST-TG-TOKEN'), false);
+  assert.equal(tgAlerts.length, 1);
+  assert.ok(tgAlerts[0].text.includes('AutoShop Digital'));
 });

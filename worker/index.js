@@ -401,6 +401,8 @@ function getCfg(env) {
     googleClientSecret: env.GOOGLE_CLIENT_SECRET || '',
     googleRedirectUri: env.GOOGLE_REDIRECT_URI || '',
     googleAdminEmails: String(env.GOOGLE_ADMIN_EMAILS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean),
+    telegramBotToken: env.TELEGRAM_BOT_TOKEN || '',
+    telegramChatId: env.TELEGRAM_CHAT_ID || '',
   };
 }
 
@@ -413,10 +415,36 @@ function resolveGoogleOAuth(cfg, state) {
   return { configured: Boolean(clientId && clientSecret), clientId, clientSecret, hasClientSecret: Boolean(clientSecret), redirectUri, adminEmails };
 }
 
+function resolveTelegram(cfg, state) {
+  const saved = (state.notifications && state.notifications.telegram) || {};
+  const botToken = cfg.telegramBotToken || saved.botToken || '';
+  const chatId = cfg.telegramChatId || saved.chatId || '';
+  return { configured: Boolean(botToken && chatId), botToken, hasBotToken: Boolean(botToken), chatId };
+}
+
+async function sendTelegramAlert(tgCfg, text, env) {
+  if (!tgCfg || !tgCfg.configured) return { sent: false };
+  try {
+    if (env && typeof env.__telegramSend === 'function') {
+      await env.__telegramSend({ botToken: tgCfg.botToken, chatId: tgCfg.chatId, text });
+      return { sent: true };
+    }
+    const res = await fetch(`https://api.telegram.org/bot${encodeURIComponent(tgCfg.botToken)}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: tgCfg.chatId, text: String(text || '').slice(0, 3500) }),
+    });
+    return { sent: res.ok, status: res.status };
+  } catch {
+    return { sent: false };
+  }
+}
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     try {
       const cfg = getCfg(env);
+      const notifyAsync = (p) => { if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(p); };
       const url = new URL(request.url);
       const pathname = url.pathname;
       const method = request.method;
@@ -667,6 +695,7 @@ export default {
         state.orders.unshift(order);
         state.logs.unshift({ at: new Date().toISOString(), event: 'ORDER_CREATED', detail: `${orderCode} (${product.id}) - ${finalAmountVnd} VND` });
         await writeState(env.SHOP_DB, state);
+        notifyAsync(sendTelegramAlert(resolveTelegram(cfg, state), `🛒 ĐƠN MỚI ${order.orderCode}\nSản phẩm: ${order.productName}\nSố tiền: ${order.amountVnd}đ\nEmail: ${order.customerEmail || 'Không có'}`, env));
         return jsonRes(201, { orderCode: order.orderCode, productId: order.productId, productName: order.productName, originalAmountVnd: order.originalAmountVnd, discountVnd: order.discountVnd, promoCode: order.promoCode, amountVnd: order.amountVnd, status: order.status, paymentMode: order.paymentMethod, vietqrUrl: buildVietQrUrl(cfg, order), bankInfo: cfg.bankAccount ? { bankBin: cfg.bankBin, bankLabel: cfg.bankLabel, bankAccount: cfg.bankAccount, accountName: cfg.bankAccountName } : null });
       }
 
@@ -683,6 +712,7 @@ export default {
         state.logs.unshift({ at: o.buyerNotifiedAt, event: 'BUYER_REPORTED_PAID', detail: `${code} buyer reported transfer${cleanNote ? ` (${cleanNote})` : ''}` });
         state.logs = state.logs.slice(0, 100);
         await writeState(env.SHOP_DB, state);
+        notifyAsync(sendTelegramAlert(resolveTelegram(cfg, state), `🔔 KHÁCH BÁO ĐÃ CHUYỂN KHOẢN: ${o.orderCode}\nSản phẩm: ${o.productName}\nSố tiền: ${o.amountVnd}đ\nGhi chú: ${o.paymentNote || 'Không có'}`, env));
         return jsonRes(200, { ok: true, orderCode: o.orderCode, status: o.status, buyerNotifiedAt: o.buyerNotifiedAt, paymentNote: o.paymentNote || '' });
       }
 
@@ -712,6 +742,7 @@ export default {
           if (!ex) { results.push({ orderCode: tx.orderCode, ok: false, reason: 'Order not found' }); continue; }
           if (tx.amountVnd > 0 && tx.amountVnd < ex.amountVnd) { results.push({ orderCode: tx.orderCode, ok: false, reason: 'Insufficient payment amount' }); continue; }
           const c = confirmOrderInState(state, tx.orderCode, `webhook:${tx.provider}`);
+          notifyAsync(sendTelegramAlert(resolveTelegram(cfg, state), `✅ ĐƠN ĐÃ THANH TOÁN (+${c.amountVnd}đ): ${c.orderCode}\nSản phẩm: ${c.productName}\nNguồn: webhook:${tx.provider}`, env));
           results.push({ ok: true, orderCode: c.orderCode, status: c.status, licenseKey: c.licenseKey, downloadUrl: `/download/${c.downloadToken}` });
         }
         await writeState(env.SHOP_DB, state);
@@ -766,9 +797,30 @@ export default {
           return jsonRes(200, { ok: true, googleOAuth: { configured: merged.configured, clientId: merged.clientId, hasClientSecret: merged.hasClientSecret, redirectUri: merged.redirectUri, adminEmails: merged.adminEmails } });
         }
 
+        if (method === 'POST' && pathname === '/api/admin/telegram') {
+          const body = await request.json().catch(() => ({}));
+          const prev = (state.notifications && state.notifications.telegram) || {};
+          const cleanChat = body.chatId !== undefined ? sanitizeText(body.chatId, 80) : (prev.chatId || '');
+          const cleanToken = body.botToken !== undefined && String(body.botToken).trim() !== ''
+            ? String(body.botToken).trim().slice(0, 200)
+            : (cleanChat ? (prev.botToken || '') : '');
+          state.notifications = state.notifications || {};
+          state.notifications.telegram = { botToken: cleanToken, chatId: cleanChat };
+          state.logs.unshift({ at: new Date().toISOString(), event: 'TELEGRAM_UPDATED', detail: cleanToken && cleanChat ? `Telegram alerts enabled (chat ${cleanChat})` : 'Telegram alerts cleared/incomplete' });
+          state.logs = state.logs.slice(0, 100);
+          await writeState(env.SHOP_DB, state);
+          const mergedTg = resolveTelegram(cfg, state);
+          let testResult = null;
+          if (body.test && mergedTg.configured) {
+            testResult = await sendTelegramAlert(mergedTg, '✅ Kết nối thông báo đơn hàng AutoShop Digital thành công!', env);
+          }
+          return jsonRes(200, { ok: true, telegram: { configured: mergedTg.configured, hasBotToken: mergedTg.hasBotToken, chatId: mergedTg.chatId }, testResult });
+        }
+
         if (method === 'GET' && pathname === '/api/admin/treasury') {
           const merged = resolveGoogleOAuth(cfg, state);
-          return jsonRes(200, { bankConfigured: Boolean(cfg.bankAccount), ...buildTreasury(state), googleOAuth: { configured: merged.configured, clientId: merged.clientId, hasClientSecret: merged.hasClientSecret, redirectUri: merged.redirectUri, adminEmails: merged.adminEmails } });
+          const mergedTg = resolveTelegram(cfg, state);
+          return jsonRes(200, { bankConfigured: Boolean(cfg.bankAccount), ...buildTreasury(state), googleOAuth: { configured: merged.configured, clientId: merged.clientId, hasClientSecret: merged.hasClientSecret, redirectUri: merged.redirectUri, adminEmails: merged.adminEmails }, telegram: { configured: mergedTg.configured, hasBotToken: mergedTg.hasBotToken, chatId: mergedTg.chatId } });
         }
 
         if (method === 'GET' && pathname === '/api/admin/orders.csv') {
@@ -793,6 +845,7 @@ export default {
           const c = confirmOrderInState(state, decodeURIComponent(cMatch[1]), 'admin');
           if (!c) return jsonRes(404, { error: 'Order not found' });
           await writeState(env.SHOP_DB, state);
+          notifyAsync(sendTelegramAlert(resolveTelegram(cfg, state), `✅ ĐƠN ĐÃ DUYỆT (+${c.amountVnd}đ): ${c.orderCode}\nSản phẩm: ${c.productName}`, env));
           return jsonRes(200, { ok: true, orderCode: c.orderCode, status: c.status, licenseKey: c.licenseKey, downloadUrl: `/download/${c.downloadToken}` });
         }
 

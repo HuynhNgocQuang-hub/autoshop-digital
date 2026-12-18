@@ -94,6 +94,22 @@
     </div>
 
     <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+        <h2 style="margin:0;font-size:1.05rem">📱 Thông báo đơn hàng về Telegram</h2>
+        <span id="tgBadge" class="badge">Đang kiểm tra...</span>
+      </div>
+      <div style="font-size:0.82rem;color:#9ca3af;margin-bottom:10px">Tự động nhắn Telegram ngay khi có đơn mới, khách báo đã chuyển khoản hoặc webhook nhận tiền thành công.</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:10px">
+        <input id="tgBotToken" type="password" placeholder="Telegram Bot Token (từ @BotFather)" />
+        <input id="tgChatId" placeholder="Telegram Chat ID (lấy từ @userinfobot)" />
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <button onclick="saveTelegram(true)">Lưu &amp; Gửi tin test Telegram</button>
+        <span id="tgMsg" style="font-size:0.84rem;color:#9ca3af"></span>
+      </div>
+    </div>
+
+    <div class="card">
       <h2 style="margin-top:0;font-size:1.05rem">Ghi nhận chi phí (Domain / Server / API)</h2>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <input id="expTitle" placeholder="VD: Gia hạn domain .vn" style="flex:1;min-width:200px" />
@@ -158,7 +174,36 @@
       token = document.getElementById('tokenInput').value.trim();
       if (token) sessionStorage.setItem('autoshop_admin_token', token);
       else sessionStorage.removeItem('autoshop_admin_token');
+      async function saveTelegram(sendTest = false) {
+      const msg = document.getElementById('tgMsg');
+      const botToken = document.getElementById('tgBotToken').value.trim();
+      const chatId = document.getElementById('tgChatId').value.trim();
+      const res = await fetch('/api/admin/telegram', {
+        method: 'POST',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ botToken, chatId, test: Boolean(sendTest) })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msg.style.color = '#f87171';
+        msg.textContent = data.error || 'Không thể lưu cấu hình Telegram.';
+        return;
+      }
+      document.getElementById('tgBotToken').value = '';
+      if (!data.telegram?.configured) {
+        msg.style.color = '#fde68a';
+        msg.textContent = 'Đã lưu — cần đủ Bot Token & Chat ID để gửi thông báo.';
+      } else if (sendTest && data.testResult && !data.testResult.sent) {
+        msg.style.color = '#f87171';
+        msg.textContent = 'Đã lưu nhưng gửi tin test thất bại (nhớ bấm Start bot trên Telegram trước).';
+      } else {
+        msg.style.color = '#86efac';
+        msg.textContent = '✓ Đã bật thông báo Telegram & gửi tin test!';
+      }
       refresh();
+    }
+
+    refresh();
     }
 
     async function adminLogout() {
@@ -261,6 +306,15 @@
         if (idEl && !idEl.value && g.clientId) idEl.value = g.clientId;
         if (admEl && !admEl.value && Array.isArray(g.adminEmails) && g.adminEmails.length) admEl.value = g.adminEmails.join(', ');
       }
+      const tg = data.telegram || {};
+      const tgBadge = document.getElementById('tgBadge');
+      const tgChatEl = document.getElementById('tgChatId');
+      if (tgBadge) {
+        tgBadge.textContent = tg.configured ? `🟢 Đã bật (Chat ${tg.chatId})` : '🟡 Chưa cấu hình Bot Token';
+        tgBadge.style.background = tg.configured ? '#14532d' : '#78350f';
+        tgBadge.style.color = tg.configured ? '#86efac' : '#fde68a';
+      }
+      if (tgChatEl && !tgChatEl.value && tg.chatId) tgChatEl.value = tg.chatId;
       document.getElementById('exp').textContent = fmt(data.totalExpensesVnd);
       document.getElementById('net').textContent = fmt(data.netProfitVnd);
       const conv = data.totalOrders > 0 ? ((data.paidOrdersCount / data.totalOrders) * 100).toFixed(1) : '0.0';
@@ -299,7 +353,36 @@
         method: 'POST',
         headers: authHeaders()
       });
+      async function saveTelegram(sendTest = false) {
+      const msg = document.getElementById('tgMsg');
+      const botToken = document.getElementById('tgBotToken').value.trim();
+      const chatId = document.getElementById('tgChatId').value.trim();
+      const res = await fetch('/api/admin/telegram', {
+        method: 'POST',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ botToken, chatId, test: Boolean(sendTest) })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msg.style.color = '#f87171';
+        msg.textContent = data.error || 'Không thể lưu cấu hình Telegram.';
+        return;
+      }
+      document.getElementById('tgBotToken').value = '';
+      if (!data.telegram?.configured) {
+        msg.style.color = '#fde68a';
+        msg.textContent = 'Đã lưu — cần đủ Bot Token & Chat ID để gửi thông báo.';
+      } else if (sendTest && data.testResult && !data.testResult.sent) {
+        msg.style.color = '#f87171';
+        msg.textContent = 'Đã lưu nhưng gửi tin test thất bại (nhớ bấm Start bot trên Telegram trước).';
+      } else {
+        msg.style.color = '#86efac';
+        msg.textContent = '✓ Đã bật thông báo Telegram & gửi tin test!';
+      }
       refresh();
+    }
+
+    refresh();
     }
 
     async function cancelOrder(code) {
@@ -307,7 +390,36 @@
         method: 'POST',
         headers: authHeaders()
       });
+      async function saveTelegram(sendTest = false) {
+      const msg = document.getElementById('tgMsg');
+      const botToken = document.getElementById('tgBotToken').value.trim();
+      const chatId = document.getElementById('tgChatId').value.trim();
+      const res = await fetch('/api/admin/telegram', {
+        method: 'POST',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ botToken, chatId, test: Boolean(sendTest) })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msg.style.color = '#f87171';
+        msg.textContent = data.error || 'Không thể lưu cấu hình Telegram.';
+        return;
+      }
+      document.getElementById('tgBotToken').value = '';
+      if (!data.telegram?.configured) {
+        msg.style.color = '#fde68a';
+        msg.textContent = 'Đã lưu — cần đủ Bot Token & Chat ID để gửi thông báo.';
+      } else if (sendTest && data.testResult && !data.testResult.sent) {
+        msg.style.color = '#f87171';
+        msg.textContent = 'Đã lưu nhưng gửi tin test thất bại (nhớ bấm Start bot trên Telegram trước).';
+      } else {
+        msg.style.color = '#86efac';
+        msg.textContent = '✓ Đã bật thông báo Telegram & gửi tin test!';
+      }
       refresh();
+    }
+
+    refresh();
     }
 
     function exportOrdersCsv() {
@@ -326,7 +438,36 @@
       });
       document.getElementById('expTitle').value = '';
       document.getElementById('expAmount').value = '';
+      async function saveTelegram(sendTest = false) {
+      const msg = document.getElementById('tgMsg');
+      const botToken = document.getElementById('tgBotToken').value.trim();
+      const chatId = document.getElementById('tgChatId').value.trim();
+      const res = await fetch('/api/admin/telegram', {
+        method: 'POST',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ botToken, chatId, test: Boolean(sendTest) })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msg.style.color = '#f87171';
+        msg.textContent = data.error || 'Không thể lưu cấu hình Telegram.';
+        return;
+      }
+      document.getElementById('tgBotToken').value = '';
+      if (!data.telegram?.configured) {
+        msg.style.color = '#fde68a';
+        msg.textContent = 'Đã lưu — cần đủ Bot Token & Chat ID để gửi thông báo.';
+      } else if (sendTest && data.testResult && !data.testResult.sent) {
+        msg.style.color = '#f87171';
+        msg.textContent = 'Đã lưu nhưng gửi tin test thất bại (nhớ bấm Start bot trên Telegram trước).';
+      } else {
+        msg.style.color = '#86efac';
+        msg.textContent = '✓ Đã bật thông báo Telegram & gửi tin test!';
+      }
       refresh();
+    }
+
+    refresh();
     }
 
     function filterPending() {
@@ -341,7 +482,36 @@
         headers: authHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ enabled: !maintEnabled, message })
       });
+      async function saveTelegram(sendTest = false) {
+      const msg = document.getElementById('tgMsg');
+      const botToken = document.getElementById('tgBotToken').value.trim();
+      const chatId = document.getElementById('tgChatId').value.trim();
+      const res = await fetch('/api/admin/telegram', {
+        method: 'POST',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ botToken, chatId, test: Boolean(sendTest) })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msg.style.color = '#f87171';
+        msg.textContent = data.error || 'Không thể lưu cấu hình Telegram.';
+        return;
+      }
+      document.getElementById('tgBotToken').value = '';
+      if (!data.telegram?.configured) {
+        msg.style.color = '#fde68a';
+        msg.textContent = 'Đã lưu — cần đủ Bot Token & Chat ID để gửi thông báo.';
+      } else if (sendTest && data.testResult && !data.testResult.sent) {
+        msg.style.color = '#f87171';
+        msg.textContent = 'Đã lưu nhưng gửi tin test thất bại (nhớ bấm Start bot trên Telegram trước).';
+      } else {
+        msg.style.color = '#86efac';
+        msg.textContent = '✓ Đã bật thông báo Telegram & gửi tin test!';
+      }
       refresh();
+    }
+
+    refresh();
     }
 
     async function saveGoogleOAuth() {
@@ -365,6 +535,64 @@
       msg.textContent = data.googleOAuth?.configured
         ? '✓ Đã kích hoạt Google OAuth2! Bấm thử ngay tại /login.'
         : 'Đã lưu Client ID (cần thêm Client Secret để kích hoạt).';
+      async function saveTelegram(sendTest = false) {
+      const msg = document.getElementById('tgMsg');
+      const botToken = document.getElementById('tgBotToken').value.trim();
+      const chatId = document.getElementById('tgChatId').value.trim();
+      const res = await fetch('/api/admin/telegram', {
+        method: 'POST',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ botToken, chatId, test: Boolean(sendTest) })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msg.style.color = '#f87171';
+        msg.textContent = data.error || 'Không thể lưu cấu hình Telegram.';
+        return;
+      }
+      document.getElementById('tgBotToken').value = '';
+      if (!data.telegram?.configured) {
+        msg.style.color = '#fde68a';
+        msg.textContent = 'Đã lưu — cần đủ Bot Token & Chat ID để gửi thông báo.';
+      } else if (sendTest && data.testResult && !data.testResult.sent) {
+        msg.style.color = '#f87171';
+        msg.textContent = 'Đã lưu nhưng gửi tin test thất bại (nhớ bấm Start bot trên Telegram trước).';
+      } else {
+        msg.style.color = '#86efac';
+        msg.textContent = '✓ Đã bật thông báo Telegram & gửi tin test!';
+      }
+      refresh();
+    }
+
+    refresh();
+    }
+
+    async function saveTelegram(sendTest = false) {
+      const msg = document.getElementById('tgMsg');
+      const botToken = document.getElementById('tgBotToken').value.trim();
+      const chatId = document.getElementById('tgChatId').value.trim();
+      const res = await fetch('/api/admin/telegram', {
+        method: 'POST',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ botToken, chatId, test: Boolean(sendTest) })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msg.style.color = '#f87171';
+        msg.textContent = data.error || 'Không thể lưu cấu hình Telegram.';
+        return;
+      }
+      document.getElementById('tgBotToken').value = '';
+      if (!data.telegram?.configured) {
+        msg.style.color = '#fde68a';
+        msg.textContent = 'Đã lưu — cần đủ Bot Token & Chat ID để gửi thông báo.';
+      } else if (sendTest && data.testResult && !data.testResult.sent) {
+        msg.style.color = '#f87171';
+        msg.textContent = 'Đã lưu nhưng gửi tin test thất bại (nhớ bấm Start bot trên Telegram trước).';
+      } else {
+        msg.style.color = '#86efac';
+        msg.textContent = '✓ Đã bật thông báo Telegram & gửi tin test!';
+      }
       refresh();
     }
 

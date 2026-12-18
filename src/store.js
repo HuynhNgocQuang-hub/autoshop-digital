@@ -119,6 +119,7 @@ function createStore(dataDir) {
         adminTokenVersion: 1,
         loginAttempts: {},
         oauth: { google: { clientId: '', clientSecret: '', redirectUri: '', adminEmails: [] } },
+        notifications: { telegram: { botToken: '', chatId: '' } },
         maintenance: { enabled: false, message: 'Hệ thống đang bảo trì nâng cấp, vui lòng quay lại sau ít phút.', updatedAt: null },
         analytics: { home: 0, customer: 0, profitCalculator: 0, quickReply: 0, vietqrCard: 0, previews: 0 },
         logs: [{ at: new Date().toISOString(), event: 'SYSTEM_BOOT', detail: 'Survival store initialized' }],
@@ -134,6 +135,8 @@ function createStore(dataDir) {
     if (!parsed.loginAttempts || typeof parsed.loginAttempts !== 'object') parsed.loginAttempts = {};
     if (!parsed.oauth || typeof parsed.oauth !== 'object') parsed.oauth = { google: { clientId: '', clientSecret: '', redirectUri: '', adminEmails: [] } };
     if (!parsed.oauth.google || typeof parsed.oauth.google !== 'object') parsed.oauth.google = { clientId: '', clientSecret: '', redirectUri: '', adminEmails: [] };
+    if (!parsed.notifications || typeof parsed.notifications !== 'object') parsed.notifications = { telegram: { botToken: '', chatId: '' } };
+    if (!parsed.notifications.telegram || typeof parsed.notifications.telegram !== 'object') parsed.notifications.telegram = { botToken: '', chatId: '' };
     if (!parsed.maintenance || typeof parsed.maintenance !== 'object') {
       parsed.maintenance = { enabled: false, message: 'Hệ thống đang bảo trì nâng cấp, vui lòng quay lại sau ít phút.', updatedAt: null };
     }
@@ -712,6 +715,44 @@ function createStore(dataDir) {
     return summarizeGoogleOAuth(state.oauth.google);
   }
 
+  function summarizeTelegram(tg) {
+    const t = tg || {};
+    return {
+      configured: Boolean(t.botToken && t.chatId),
+      hasBotToken: Boolean(t.botToken),
+      chatId: t.chatId || '',
+    };
+  }
+
+  function getTelegramConfig() {
+    const state = readState();
+    const t = (state.notifications && state.notifications.telegram) || {};
+    return {
+      botToken: t.botToken || '',
+      chatId: t.chatId || '',
+      ...summarizeTelegram(t),
+    };
+  }
+
+  function setTelegramConfig({ botToken, chatId }) {
+    const state = readState();
+    const prev = (state.notifications && state.notifications.telegram) || {};
+    const cleanChat = chatId !== undefined ? sanitizeText(chatId, 80) : (prev.chatId || '');
+    const cleanToken = botToken !== undefined && String(botToken).trim() !== ''
+      ? String(botToken).trim().slice(0, 200)
+      : (cleanChat ? (prev.botToken || '') : '');
+    state.notifications = state.notifications || {};
+    state.notifications.telegram = { botToken: cleanToken, chatId: cleanChat };
+    state.logs.unshift({
+      at: new Date().toISOString(),
+      event: 'TELEGRAM_UPDATED',
+      detail: cleanToken && cleanChat ? `Telegram alerts enabled (chat ${cleanChat})` : 'Telegram alerts cleared/incomplete',
+    });
+    state.logs = state.logs.slice(0, 100);
+    writeState(state);
+    return summarizeTelegram(state.notifications.telegram);
+  }
+
   function logEvent(event, detail) {
     const state = readState();
     state.logs.unshift({
@@ -783,6 +824,8 @@ function createStore(dataDir) {
     clearLoginFailures,
     getGoogleOAuthConfig,
     setGoogleOAuthConfig,
+    getTelegramConfig,
+    setTelegramConfig,
     logEvent,
     getMaintenance,
     setMaintenance,

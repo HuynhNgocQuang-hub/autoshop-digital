@@ -199,6 +199,36 @@ function resolveGoogleOAuth(cfg, store) {
   };
 }
 
+function resolveTelegram(cfg, store) {
+  const saved = store.getTelegramConfig();
+  const botToken = cfg.telegramBotToken || saved.botToken || '';
+  const chatId = cfg.telegramChatId || saved.chatId || '';
+  return {
+    configured: Boolean(botToken && chatId),
+    botToken,
+    hasBotToken: Boolean(botToken),
+    chatId,
+  };
+}
+
+async function sendTelegramAlert(tgCfg, text, customSender) {
+  if (!tgCfg || !tgCfg.configured) return { sent: false };
+  try {
+    if (typeof customSender === 'function') {
+      await customSender({ botToken: tgCfg.botToken, chatId: tgCfg.chatId, text });
+      return { sent: true };
+    }
+    const res = await fetch(`https://api.telegram.org/bot${encodeURIComponent(tgCfg.botToken)}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: tgCfg.chatId, text: String(text || '').slice(0, 3500) }),
+    });
+    return { sent: res.ok, status: res.status };
+  } catch {
+    return { sent: false };
+  }
+}
+
 function createApp(customConfig = {}) {
   const cfg = { ...getConfig(), ...customConfig };
   const store = createStore(cfg.dataDir);
@@ -582,6 +612,12 @@ function createApp(customConfig = {}) {
         });
         if (!order) return sendJson(res, 404, { error: 'Product not found' });
 
+        sendTelegramAlert(
+          resolveTelegram(cfg, store),
+          `🛒 ĐƠN MỚI ${order.orderCode}\nSản phẩm: ${order.productName}\nSố tiền: ${order.amountVnd}đ\nEmail: ${order.customerEmail || 'Không có'}`,
+          cfg.telegramSend
+        );
+
         return sendJson(res, 201, {
           orderCode: order.orderCode,
           productId: order.productId,
@@ -611,6 +647,11 @@ function createApp(customConfig = {}) {
         const result = store.notifyOrderPaid(orderCode, body.note || '');
         if (!result) return sendJson(res, 404, { error: 'Order not found' });
         if (result.error) return sendJson(res, 400, { error: result.error });
+        sendTelegramAlert(
+          resolveTelegram(cfg, store),
+          `🔔 KHÁCH BÁO ĐÃ CHUYỂN KHOẢN: ${result.order.orderCode}\nSản phẩm: ${result.order.productName}\nSố tiền: ${result.order.amountVnd}đ\nGhi chú: ${result.order.paymentNote || 'Không có'}`,
+          cfg.telegramSend
+        );
         return sendJson(res, 200, {
           ok: true,
           orderCode: result.order.orderCode,
@@ -692,6 +733,11 @@ function createApp(customConfig = {}) {
             continue;
           }
           const confirmed = store.confirmOrder(tx.orderCode, `webhook:${tx.provider}`);
+          sendTelegramAlert(
+            resolveTelegram(cfg, store),
+            `✅ ĐƠN ĐÃ THANH TOÁN (+${confirmed.amountVnd}đ): ${confirmed.orderCode}\nSản phẩm: ${confirmed.productName}\nNguồn: webhook:${tx.provider}`,
+            cfg.telegramSend
+          );
           results.push({
             ok: true,
             orderCode: confirmed.orderCode,
@@ -738,9 +784,28 @@ function createApp(customConfig = {}) {
           return sendJson(res, 200, { ok: true, googleOAuth });
         }
 
+        if (req.method === 'POST' && pathname === '/api/admin/telegram') {
+          const body = await readJsonBody(req);
+          const savedTg = store.setTelegramConfig({
+            botToken: body.botToken,
+            chatId: body.chatId,
+          });
+          const mergedTg = resolveTelegram(cfg, store);
+          let testResult = null;
+          if (body.test && mergedTg.configured) {
+            testResult = await sendTelegramAlert(mergedTg, '✅ Kết nối thông báo đơn hàng AutoShop Digital thành công!', cfg.telegramSend);
+          }
+          return sendJson(res, 200, {
+            ok: true,
+            telegram: { configured: mergedTg.configured, hasBotToken: mergedTg.hasBotToken, chatId: mergedTg.chatId },
+            testResult,
+          });
+        }
+
         if (req.method === 'GET' && pathname === '/api/admin/treasury') {
           const tr = store.getTreasury();
           const gCfg = resolveGoogleOAuth(cfg, store);
+          const tgCfg = resolveTelegram(cfg, store);
           return sendJson(res, 200, {
             bankConfigured: Boolean(cfg.bankAccount),
             ...tr,
@@ -750,6 +815,11 @@ function createApp(customConfig = {}) {
               hasClientSecret: gCfg.hasClientSecret,
               redirectUri: gCfg.redirectUri,
               adminEmails: gCfg.adminEmails,
+            },
+            telegram: {
+              configured: tgCfg.configured,
+              hasBotToken: tgCfg.hasBotToken,
+              chatId: tgCfg.chatId,
             },
           });
         }
@@ -786,6 +856,11 @@ function createApp(customConfig = {}) {
           const orderCode = decodeURIComponent(confirmMatch[1]);
           const confirmed = store.confirmOrder(orderCode, 'admin');
           if (!confirmed) return sendJson(res, 404, { error: 'Order not found' });
+          sendTelegramAlert(
+            resolveTelegram(cfg, store),
+            `✅ ĐƠN ĐÃ DUYỆT (+${confirmed.amountVnd}đ): ${confirmed.orderCode}\nSản phẩm: ${confirmed.productName}`,
+            cfg.telegramSend
+          );
           return sendJson(res, 200, {
             ok: true,
             orderCode: confirmed.orderCode,

@@ -61,6 +61,10 @@ test('Cloudflare Worker serves storefront, JWT + Google OAuth2 auth, payments, z
     JWT_SECRET: 'worker-jwt-secret',
     GOOGLE_CLIENT_ID: 'mock-client-id',
     GOOGLE_CLIENT_SECRET: 'mock-client-secret',
+    __telegramLogs: [],
+    __telegramSend: async (msg) => {
+      env.__telegramLogs.push(msg);
+    },
     __googleOAuthExchange: async () => ({
       sub: 'g-999',
       email: 'quang@gmail.com',
@@ -224,6 +228,18 @@ test('Cloudflare Worker serves storefront, JWT + Google OAuth2 auth, payments, z
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ identifier: 'brute@example.com', password: 'wrong' }),
   })).status, 429);
+
+  // Dynamic Telegram alerts config & non-leak check
+  const tgRes = await call('/api/admin/telegram', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminJwt}` },
+    body: JSON.stringify({ botToken: '999:WORKER-SECRET-TG', chatId: '5455096779', test: true }),
+  });
+  assert.equal(tgRes.status, 200);
+  const tgJson = await tgRes.json();
+  assert.equal(tgJson.telegram.configured, true);
+  assert.equal(JSON.stringify(tgJson).includes('WORKER-SECRET-TG'), false);
+  assert.equal(env.__telegramLogs.length, 1);
 
   // Logout revokes JWT
   await call('/api/auth/logout', { method: 'POST', headers: { Authorization: `Bearer ${adminJwt}` } });
