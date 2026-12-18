@@ -31,6 +31,7 @@ function getConfig() {
     bankAccount: env.BANK_ACCOUNT || '',
     bankAccountName: env.BANK_ACCOUNT_NAME || '',
     supportZalo: env.SUPPORT_ZALO || '',
+    supportTelegram: env.SUPPORT_TELEGRAM || '',
     webhookSecret: env.WEBHOOK_SECRET || 'change-me-webhook-secret',
     adminToken: env.ADMIN_TOKEN || 'autoshop-admin-local',
     adminUsername: env.ADMIN_USERNAME || 'admin',

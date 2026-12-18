@@ -399,6 +399,7 @@ function getCfg(env) {
     bankAccount: env.BANK_ACCOUNT || '',
     bankAccountName: env.BANK_ACCOUNT_NAME || '',
     supportZalo: env.SUPPORT_ZALO || '',
+    supportTelegram: env.SUPPORT_TELEGRAM || '',
     webhookSecret: env.WEBHOOK_SECRET || '',
     adminToken: env.ADMIN_TOKEN || '',
     adminUsername: env.ADMIN_USERNAME || 'admin',
@@ -679,7 +680,7 @@ export default {
       }
 
       if (method === 'GET' && pathname === '/api/products') {
-        return jsonRes(200, { shopName: cfg.shopName, bankConfigured: Boolean(cfg.bankAccount), supportZalo: cfg.supportZalo, products: CATALOG });
+        return jsonRes(200, { shopName: cfg.shopName, bankConfigured: Boolean(cfg.bankAccount), supportZalo: cfg.supportZalo, supportTelegram: cfg.supportTelegram, products: CATALOG });
       }
 
       if (method === 'GET' && pathname.startsWith('/api/promo/')) {

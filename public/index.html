@@ -149,6 +149,7 @@
   </section>
 
   <a id="zaloFloat" href="#" target="_blank" rel="noopener" style="display:none;position:fixed;right:18px;bottom:18px;z-index:25;background:#0068ff;color:#fff;padding:11px 16px;border-radius:999px;font-weight:700;font-size:0.88rem;text-decoration:none;box-shadow:0 8px 24px rgba(0,104,255,0.4)">💬 Hỗ trợ Zalo</a>
+  <a id="tgFloat" href="#" target="_blank" rel="noopener" style="display:none;position:fixed;right:18px;bottom:18px;z-index:25;background:#0284c7;color:#fff;padding:11px 16px;border-radius:999px;font-weight:700;font-size:0.88rem;text-decoration:none;box-shadow:0 8px 24px rgba(2,132,199,0.4)">✈️ Hỗ trợ Telegram</a>
 
   <div class="modal-bg" id="modalBg" onclick="if(event.target===this)closeModal()">
     <div class="modal">
@@ -165,6 +166,7 @@
     let activePromo = null;
     let catalogProducts = [];
     let supportZalo = '';
+    let supportTelegram = '';
     let activeCat = 'all';
     const CAT_MAP = {
       'vietqr-pos-kit': 'pos',
@@ -183,8 +185,16 @@
       const badge = document.getElementById('modeBadge');
       badge.textContent = data.bankConfigured ? 'VietQR Live 24/7' : 'Sandbox (Chưa gắn STK)';
       supportZalo = String(data.supportZalo || '').replace(/[^\d]/g, '');
+      supportTelegram = String(data.supportTelegram || '').trim();
+      if (supportTelegram && !/^https?:\/\//i.test(supportTelegram)) {
+        supportTelegram = 'https://t.me/' + supportTelegram.replace(/^@/, '');
+      }
       const zf = document.getElementById('zaloFloat');
-      if (supportZalo && zf) {
+      const tf = document.getElementById('tgFloat');
+      if (supportTelegram && tf) {
+        tf.href = supportTelegram;
+        tf.style.display = 'inline-flex';
+      } else if (supportZalo && zf) {
         zf.href = 'https://zalo.me/' + supportZalo;
         zf.style.display = 'inline-flex';
       }
@@ -332,7 +342,7 @@
             <div id="reportPaidMsg" style="margin-top:6px;font-size:0.78rem;color:#fde68a"></div>
             <div style="margin-top:8px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
               <button onclick="copyText('Mình đã chuyển ${order.amountVnd}đ cho đơn ${escHtml(order.orderCode)} (${escHtml(order.productName)}), shop xác nhận giúp mình nhé!', this)" style="padding:6px 10px;font-size:0.78rem;background:#1f2937;color:#e5e7eb;border:1px solid #374151">Copy tin báo đã chuyển khoản</button>
-              ${supportZalo ? `<a href="https://zalo.me/${supportZalo}" target="_blank" rel="noopener" style="padding:6px 10px;font-size:0.78rem;background:#0068ff;color:#fff;border-radius:10px;text-decoration:none;font-weight:700">💬 Gửi bill qua Zalo</a>` : ''}
+              ${supportTelegram ? `<a href="${escHtml(supportTelegram)}" target="_blank" rel="noopener" style="padding:6px 10px;font-size:0.78rem;background:#0284c7;color:#fff;border-radius:10px;text-decoration:none;font-weight:700">✈️ Hỗ trợ Telegram</a>` : (supportZalo ? `<a href="https://zalo.me/${supportZalo}" target="_blank" rel="noopener" style="padding:6px 10px;font-size:0.78rem;background:#0068ff;color:#fff;border-radius:10px;text-decoration:none;font-weight:700">💬 Gửi bill qua Zalo</a>` : '')}
             </div>
           </div>
           ${productId !== 'autoshop-combo-all' ? `

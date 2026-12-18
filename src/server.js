@@ -602,6 +602,7 @@ function createApp(customConfig = {}) {
           shopName: cfg.shopName,
           bankConfigured: Boolean(cfg.bankAccount),
           supportZalo: cfg.supportZalo,
+          supportTelegram: cfg.supportTelegram,
           products: store.getProducts(),
         });
       }
