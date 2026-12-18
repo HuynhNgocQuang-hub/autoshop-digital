@@ -14,7 +14,7 @@
     "@type": "Store",
     "name": "AutoShop Digital",
     "description": "Bộ công cụ số tự động hóa bán hàng cho shop online: VietQR POS, Python Automation Pack, BioShop Template và 30+ AI Sales Prompts.",
-    "priceRange": "39000-129000 VND",
+    "priceRange": "25000-49000 VND",
     "currenciesAccepted": "VND"
   }
   </script>
@@ -71,7 +71,7 @@
       </div>
     </div>
     <div style="margin-top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-      <button onclick="quickApplyPromo('LAUNCH20')" style="background:#052e16;color:#86efac;border:1px solid #166534;padding:5px 12px;font-size:0.8rem;border-radius:99px">🔥 Bấm để giảm 20%: LAUNCH20 (chỉ từ 31.200đ • Full Combo 5 món 103.200đ)</button>
+      <button onclick="quickApplyPromo('LAUNCH20')" style="background:#052e16;color:#86efac;border:1px solid #166534;padding:5px 12px;font-size:0.8rem;border-radius:99px">🔥 Bấm để giảm 20%: LAUNCH20 (chỉ từ 20.000đ • Full Combo 5 món 39.200đ)</button>
       <div id="promoMsg" style="font-size:0.84rem;color:#86efac"></div>
     </div>
     <div style="margin-top:14px;display:flex;gap:14px;flex-wrap:wrap;font-size:0.82rem;color:#cbd5e1">
@@ -347,7 +347,7 @@
           </div>
           ${productId !== 'autoshop-combo-all' ? `
             <div class="box" style="margin-top:12px;border-color:#166534;background:#052e1688;display:flex;justify-content:space-between;align-items:center;gap:8px">
-              <div style="font-size:0.8rem;color:#bbf7d0">💡 Lấy trọn bộ <strong>Combo 5-in-1</strong> chỉ <strong>${fmt(activePromo ? Math.round(129000 * (100 - activePromo.discountPct) / 100) : 129000)}</strong> (tiết kiệm 55%)</div>
+              <div style="font-size:0.8rem;color:#bbf7d0">💡 Lấy trọn bộ <strong>Combo 5-in-1</strong> chỉ <strong>${fmt(activePromo ? Math.round(49000 * (100 - activePromo.discountPct) / 100) : 49000)}</strong> (tiết kiệm 71%)</div>
               <button onclick="buy('autoshop-combo-all')" style="padding:6px 10px;font-size:0.76rem;white-space:nowrap">Đổi sang Combo</button>
             </div>` : ''}
         `;

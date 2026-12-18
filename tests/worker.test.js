@@ -106,7 +106,7 @@ test('Cloudflare Worker serves storefront, JWT + Google OAuth2 auth, payments, z
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ productId: 'vietqr-pos-kit', promoCode: 'LAUNCH20', customerEmail: 'quang@gmail.com' }),
   })).json();
-  assert.equal(order.amountVnd, 47200);
+  assert.equal(order.amountVnd, 31200);
   assert.ok(order.vietqrUrl.includes('0899755721'));
 
   const notifyRes = await call(`/api/orders/${order.orderCode}/notify-paid`, {
@@ -126,7 +126,7 @@ test('Cloudflare Worker serves storefront, JWT + Google OAuth2 auth, payments, z
   const hook = await (await call('/api/webhook/payment', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-webhook-secret': 'worker-webhook-secret' },
-    body: JSON.stringify({ transferType: 'in', transferAmount: 47200, content: `MOMO ${order.orderCode}` }),
+    body: JSON.stringify({ transferType: 'in', transferAmount: 31200, content: `MOMO ${order.orderCode}` }),
   })).json();
   assert.equal(hook.status, 'PAID');
 
