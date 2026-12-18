@@ -90,9 +90,9 @@ test('AutoShop end-to-end survival flow', async (t) => {
   });
   assert.equal(treasuryRes.status, 200);
   const treasury = await treasuryRes.json();
-  assert.equal(treasury.totalRevenueVnd, 25000);
+  assert.equal(treasury.totalRevenueVnd, 15000);
   assert.equal(treasury.totalExpensesVnd, 20000);
-  assert.equal(treasury.netProfitVnd, 5000);
+  assert.equal(treasury.netProfitVnd, -5000);
 
   // 6. SePay webhook format + live preview + maintenance backup/report
   const order2Res = await fetch(`${baseUrl}/api/orders`, {
@@ -134,7 +134,7 @@ test('AutoShop end-to-end survival flow', async (t) => {
   });
   assert.equal(comboOrderRes.status, 201);
   const comboOrder = await comboOrderRes.json();
-  assert.equal(comboOrder.amountVnd, 30000);
+  assert.equal(comboOrder.amountVnd, 20000);
   const notifyRes = await fetch(`${baseUrl}/api/orders/${comboOrder.orderCode}/notify-paid`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -173,10 +173,10 @@ test('AutoShop end-to-end survival flow', async (t) => {
   });
   assert.equal(discOrderRes.status, 201);
   const discOrder = await discOrderRes.json();
-  assert.equal(discOrder.originalAmountVnd, 25000);
-  assert.equal(discOrder.discountVnd, 5000);
-  assert.equal(discOrder.amountVnd, 20000);
-  assert.ok(discOrder.vietqrUrl.includes('amount=20000'));
+  assert.equal(discOrder.originalAmountVnd, 15000);
+  assert.equal(discOrder.discountVnd, 3000);
+  assert.equal(discOrder.amountVnd, 12000);
+  assert.ok(discOrder.vietqrUrl.includes('amount=12000'));
 
   // 9. SEO endpoints & Admin CSV export
   const robotsRes = await fetch(`${baseUrl}/robots.txt`);
