@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PRODUCTS_DIR = ROOT / "products"
 BUNDLES_DIR = ROOT / "dist" / "bundles"
-SINGLE_PRODUCTS = ["vietqr-pos-kit", "shop-automation-pack", "mini-storefront-template", "ai-sales-prompts-pack", "inventory-tracker-kit"]
+SINGLE_PRODUCTS = ["shopee-tiktok-profit-excel", "vietqr-pos-kit", "shop-automation-pack", "mini-storefront-template", "ai-sales-prompts-pack", "inventory-tracker-kit"]
 
 
 def build() -> None:

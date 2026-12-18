@@ -38,7 +38,7 @@ test('AutoShop end-to-end survival flow', async (t) => {
   const prodRes = await fetch(`${baseUrl}/api/products`);
   assert.equal(prodRes.status, 200);
   const prodData = await prodRes.json();
-  assert.equal(prodData.products.length, 6);
+  assert.equal(prodData.products.length, 7);
   assert.equal(prodData.supportZalo, '0123456789');
 
   // 2. Create order
@@ -223,7 +223,7 @@ test('AutoShop end-to-end survival flow', async (t) => {
   const invPreview = await fetch(`${baseUrl}/preview/inventory-tracker-kit`);
   assert.equal(invPreview.status, 200);
   const catalogData = await (await fetch(`${baseUrl}/api/products`)).json();
-  assert.equal(catalogData.products.length, 6);
+  assert.equal(catalogData.products.length, 7);
 
   // 13. Three-page separation (Guest / Customer / Admin) & customer email lookup
   const guestRes = await fetch(`${baseUrl}/guest`);
