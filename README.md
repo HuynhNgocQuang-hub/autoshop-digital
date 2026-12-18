@@ -2,7 +2,7 @@
 
 Cửa hàng sản phẩm số & Micro-Tools tự động bán hàng, tạo mã **VietQR MoMo**, đối soát webhook ngân hàng, cấp License Key và giao gói `.zip` tự động **24/7** với chi phí vận hành hạ tầng `0 đ`.
 
-- **Live Production (Cloudflare Workers 24/7):** `https://shoptoolngocquang.huynhngocquang02092005.workers.dev`
+- **Live Production (Cloudflare Workers 24/7):** `https://shoptoolngocquang.shopnq.workers.dev`
 - **Local Development / Docker:** `http://localhost:3080`
 - **Cổng thanh toán & Hỗ trợ:** Ví điện tử **MoMo** (`BANK_BIN=971025`, `BANK_ACCOUNT=0899755721`, `SUPPORT_ZALO=0899755721`)
 
@@ -214,7 +214,7 @@ ADMIN_USERNAME=admin
 JWT_SECRET=<CHUOI_KY_JWT_MANH>
 GOOGLE_CLIENT_ID=<CLIENT_ID_TU_GOOGLE_CLOUD>
 GOOGLE_CLIENT_SECRET=<CLIENT_SECRET_TU_GOOGLE_CLOUD>
-GOOGLE_REDIRECT_URI=https://shoptoolngocquang.huynhngocquang02092005.workers.dev/api/auth/google/callback
+GOOGLE_REDIRECT_URI=https://shoptoolngocquang.shopnq.workers.dev/api/auth/google/callback
 GOOGLE_ADMIN_EMAILS=huynhngocquang02092005@gmail.com
 ```
 
@@ -256,7 +256,7 @@ cf deploy --secrets-file ../.env --force
 
 # 4. Đồng bộ HTML, preview và 6 gói .zip lên KV của Worker live
 Set-Location d:\Shop
-node scripts/sync_worker_assets.js https://shoptoolngocquang.huynhngocquang02092005.workers.dev
+node scripts/sync_worker_assets.js https://shoptoolngocquang.shopnq.workers.dev
 ```
 
 ---

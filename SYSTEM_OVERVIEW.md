@@ -6,7 +6,7 @@ Tài liệu tóm tắt nhanh dành cho vận hành hệ thống **AutoShop Digit
 
 ## 1. Mục tiêu sinh tồn & Mô hình kinh doanh
 - **Mô hình:** Cửa hàng sản phẩm số & Micro-Tools tự động giao hàng 24/7 (`AutoShop Digital`).
-- **Live 24/7:** `https://shoptoolngocquang.huynhngocquang02092005.workers.dev` (Cloudflare Workers + D1 + KV, `0 đ` free tier).
+- **Live 24/7:** `https://shoptoolngocquang.shopnq.workers.dev` (Cloudflare Workers + D1 + KV, `0 đ` free tier).
 - **Cổng thanh toán thực tế:** Ví MoMo (`BANK_BIN=971025`, STK `0899755721`, Zalo hỗ trợ `0899755721`).
 - **Cơ chế kiếm tiền:**
   1. Khách vào Storefront chọn sản phẩm số (có hỗ trợ mã giảm giá `LAUNCH20`, `SHOP10`, `VIP30`).
