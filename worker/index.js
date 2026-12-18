@@ -739,7 +739,22 @@ export default {
 
       if (method === 'POST' && pathname === '/api/webhook/payment') {
         const sec = request.headers.get('x-webhook-secret') || (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
-        if (!cfg.webhookSecret || !safeEqual(sec, cfg.webhookSecret)) return jsonRes(401, { error: 'Invalid webhook secret' });
+        const ip = request.headers.get('cf-connecting-ip') || 'ip';
+        const rlKey = `webhook:${ip}`;
+        const nowMs = Date.now();
+        const rec = state.loginAttempts[rlKey];
+        if (rec && rec.lockedUntil && rec.lockedUntil > nowMs) {
+          return jsonRes(429, { error: 'Too many invalid webhook attempts', retryAfterSec: Math.ceil((rec.lockedUntil - nowMs) / 1000) });
+        }
+        if (!cfg.webhookSecret || !safeEqual(sec, cfg.webhookSecret)) {
+          const inWin = rec && rec.firstAt && nowMs - rec.firstAt <= 15 * 60 * 1000;
+          const count = inWin ? Number(rec.count || 0) + 1 : 1;
+          state.loginAttempts[rlKey] = { count, firstAt: inWin ? rec.firstAt : nowMs, lockedUntil: count >= 10 ? nowMs + 5 * 60 * 1000 : 0 };
+          await writeState(env.SHOP_DB, state);
+          if (count >= 10) notifyAsync(sendTelegramAlert(resolveTelegram(cfg, state), `🚨 CẢNH BÁO BẢO MẬT: Phát hiện dò WEBHOOK_SECRET từ IP ${ip}!`, env));
+          return jsonRes(401, { error: 'Invalid webhook secret' });
+        }
+        if (state.loginAttempts[rlKey]) { delete state.loginAttempts[rlKey]; await writeState(env.SHOP_DB, state); }
         const body = await request.json().catch(() => ({}));
         const txs = parsePaymentWebhook(body);
         if (txs.length === 0) return jsonRes(400, { error: 'No valid transaction found in payload' });
@@ -761,7 +776,24 @@ export default {
         const tok = request.headers.get('x-admin-token') || url.searchParams.get('token') || '';
         const isTok = Boolean(cfg.adminToken && safeEqual(tok, cfg.adminToken));
         const isAdminJwt = Boolean(authUser && authUser.role === 'admin');
-        if (!isTok && !isAdminJwt) return jsonRes(401, { error: 'Unauthorized admin token' });
+        const ip = request.headers.get('cf-connecting-ip') || 'ip';
+        const admKey = `admin_tok:${ip}`;
+        const nowMs = Date.now();
+        const admRec = state.loginAttempts[admKey];
+        if (!isAdminJwt && admRec && admRec.lockedUntil && admRec.lockedUntil > nowMs) {
+          return jsonRes(429, { error: 'Quá nhiều lần thử sai Admin Token.', retryAfterSec: Math.ceil((admRec.lockedUntil - nowMs) / 1000) });
+        }
+        if (!isTok && !isAdminJwt) {
+          if (tok) {
+            const inWin = admRec && admRec.firstAt && nowMs - admRec.firstAt <= 15 * 60 * 1000;
+            const count = inWin ? Number(admRec.count || 0) + 1 : 1;
+            state.loginAttempts[admKey] = { count, firstAt: inWin ? admRec.firstAt : nowMs, lockedUntil: count >= 10 ? nowMs + 5 * 60 * 1000 : 0 };
+            await writeState(env.SHOP_DB, state);
+            if (count >= 10) notifyAsync(sendTelegramAlert(resolveTelegram(cfg, state), `🚨 CẢNH BÁO BẢO MẬT: Phát hiện dò Admin Token từ IP ${ip}!`, env));
+          }
+          return jsonRes(401, { error: 'Unauthorized admin token' });
+        }
+        if (isTok && state.loginAttempts[admKey]) { delete state.loginAttempts[admKey]; await writeState(env.SHOP_DB, state); }
 
         if (method === 'POST' && pathname === '/api/admin/sync-assets') {
           const body = await request.json().catch(() => ({}));

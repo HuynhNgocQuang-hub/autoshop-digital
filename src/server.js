@@ -722,9 +722,19 @@ function createApp(customConfig = {}) {
 
       if (req.method === 'POST' && pathname === '/api/webhook/payment') {
         const secret = req.headers['x-webhook-secret'] || (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-        if (secret !== cfg.webhookSecret) {
+        const rlKey = `webhook:${req.socket?.remoteAddress || 'ip'}`;
+        const rl = store.checkLoginRateLimit(rlKey);
+        if (rl.locked) {
+          return sendJson(res, 429, { error: 'Too many invalid webhook attempts', retryAfterSec: rl.retryAfterSec });
+        }
+        if (!cfg.webhookSecret || !safeEqual(secret, cfg.webhookSecret)) {
+          store.recordLoginFailure(rlKey);
+          if (store.checkLoginRateLimit(rlKey).locked) {
+            sendTelegramAlert(resolveTelegram(cfg, store), '🚨 CẢNH BÁO BẢO MẬT: Có nhiều lần gọi sai WEBHOOK_SECRET liên tiếp!', cfg.telegramSend);
+          }
           return sendJson(res, 401, { error: 'Invalid webhook secret' });
         }
+        store.clearLoginFailures(rlKey);
         const body = await readJsonBody(req);
         const transactions = parsePaymentWebhook(body);
         if (transactions.length === 0) {
@@ -770,9 +780,21 @@ function createApp(customConfig = {}) {
       if (pathname.startsWith('/api/admin/')) {
         const token = req.headers['x-admin-token'] || url.searchParams.get('token') || '';
         const isAdminJwt = Boolean(authUser && authUser.role === 'admin');
+        const admRlKey = `admin_tok:${req.socket?.remoteAddress || 'ip'}`;
+        const admRl = store.checkLoginRateLimit(admRlKey);
+        if (!isAdminJwt && admRl.locked) {
+          return sendJson(res, 429, { error: 'Quá nhiều lần thử sai Admin Token.', retryAfterSec: admRl.retryAfterSec });
+        }
         if (!safeEqual(token, cfg.adminToken) && !isAdminJwt) {
+          if (token) {
+            store.recordLoginFailure(admRlKey);
+            if (store.checkLoginRateLimit(admRlKey).locked) {
+              sendTelegramAlert(resolveTelegram(cfg, store), '🚨 CẢNH BÁO BẢO MẬT: Phát hiện dò Admin Token liên tiếp trên web!', cfg.telegramSend);
+            }
+          }
           return sendJson(res, 401, { error: 'Unauthorized admin token' });
         }
+        if (token && safeEqual(token, cfg.adminToken)) store.clearLoginFailures(admRlKey);
 
         if (req.method === 'POST' && pathname === '/api/admin/maintenance') {
           const body = await readJsonBody(req);
