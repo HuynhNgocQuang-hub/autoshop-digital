@@ -722,7 +722,7 @@ function createApp(customConfig = {}) {
       }
 
       if (req.method === 'POST' && pathname === '/api/webhook/payment') {
-        const secret = req.headers['x-webhook-secret'] || (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+        const secret = req.headers['x-webhook-secret'] || (req.headers.authorization || '').replace(/^(Bearer|Apikey)\s+/i, '') || url.searchParams.get('secret') || '';
         const rlKey = `webhook:${req.socket?.remoteAddress || 'ip'}`;
         const rl = store.checkLoginRateLimit(rlKey);
         if (rl.locked) {

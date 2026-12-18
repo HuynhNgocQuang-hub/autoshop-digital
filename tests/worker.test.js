@@ -125,8 +125,8 @@ test('Cloudflare Worker serves storefront, JWT + Google OAuth2 auth, payments, z
 
   const hook = await (await call('/api/webhook/payment', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-webhook-secret': 'worker-webhook-secret' },
-    body: JSON.stringify({ transferType: 'in', transferAmount: 31200, content: `MOMO ${order.orderCode}` }),
+    headers: { 'Content-Type': 'application/json', authorization: 'Apikey worker-webhook-secret' },
+    body: JSON.stringify({ transferType: 'in', transferAmount: 20000, content: `MOMO ${order.orderCode}` }),
   })).json();
   assert.equal(hook.status, 'PAID');
 

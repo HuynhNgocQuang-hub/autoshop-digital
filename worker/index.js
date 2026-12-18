@@ -756,7 +756,7 @@ export default {
       }
 
       if (method === 'POST' && pathname === '/api/webhook/payment') {
-        const sec = request.headers.get('x-webhook-secret') || (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+        const sec = request.headers.get('x-webhook-secret') || (request.headers.get('authorization') || '').replace(/^(Bearer|Apikey)\s+/i, '') || url.searchParams.get('secret') || '';
         const ip = request.headers.get('cf-connecting-ip') || 'ip';
         const rlKey = `webhook:${ip}`;
         const nowMs = Date.now();
