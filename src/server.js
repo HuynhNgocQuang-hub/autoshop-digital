@@ -120,11 +120,19 @@ function safeEqual(a, b) {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
+const SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+};
+
 function sendJson(res, status, data, extraHeaders = {}) {
   const body = JSON.stringify(data);
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Content-Length': Buffer.byteLength(body),
+    ...SECURITY_HEADERS,
     ...extraHeaders,
   });
   res.end(body);
@@ -138,9 +146,11 @@ function sendFile(res, filePath, contentType, downloadName = null) {
   const headers = {
     'Content-Type': contentType,
     'Content-Length': stat.size,
+    ...SECURITY_HEADERS,
   };
   if (downloadName) {
     headers['Content-Disposition'] = `attachment; filename="${downloadName}"`;
+    headers['Cache-Control'] = 'no-store';
   }
   res.writeHead(200, headers);
   fs.createReadStream(filePath).pipe(res);
@@ -758,9 +768,9 @@ function createApp(customConfig = {}) {
       }
 
       if (pathname.startsWith('/api/admin/')) {
-        const token = req.headers['x-admin-token'] || url.searchParams.get('token');
+        const token = req.headers['x-admin-token'] || url.searchParams.get('token') || '';
         const isAdminJwt = Boolean(authUser && authUser.role === 'admin');
-        if (token !== cfg.adminToken && !isAdminJwt) {
+        if (!safeEqual(token, cfg.adminToken) && !isAdminJwt) {
           return sendJson(res, 401, { error: 'Unauthorized admin token' });
         }
 

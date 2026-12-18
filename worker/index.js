@@ -225,8 +225,15 @@ function roleDest(role, next) {
   return n;
 }
 
+const SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+};
+
 function jsonRes(status, data, headersObj = {}) {
-  const h = new Headers({ 'Content-Type': 'application/json; charset=utf-8' });
+  const h = new Headers({ 'Content-Type': 'application/json; charset=utf-8', ...SECURITY_HEADERS });
   for (const [k, v] of Object.entries(headersObj)) {
     if (Array.isArray(v)) v.forEach((item) => h.append(k, item));
     else h.set(k, v);
