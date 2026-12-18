@@ -16,7 +16,7 @@ export default defineConfig({
       BANK_BIN: bindings.text("971025"),
       BANK_LABEL: bindings.text("Ví điện tử MoMo"),
       BANK_ACCOUNT: bindings.text("0899755721"),
-      SUPPORT_ZALO: bindings.text("0899755721"),
+      SUPPORT_ZALO: bindings.text(""),
       ADMIN_USERNAME: bindings.text("admin"),
       WEBHOOK_SECRET: bindings.secret(),
       ADMIN_TOKEN: bindings.secret(),

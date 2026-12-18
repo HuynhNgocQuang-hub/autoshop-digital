@@ -78,7 +78,7 @@
       <span>✓ Mua 1 lần dùng vĩnh viễn</span>
       <span>✓ Xem Demo trực tiếp trước khi mua</span>
       <span>✓ Nhận file .zip &amp; Key không qua trung gian</span>
-      <span>✓ Hỗ trợ cài đặt qua Zalo <strong style="color:#38bdf8">0899755721</strong></span>
+      <span>✓ Hỗ trợ cài đặt &amp; tải lại trọn đời qua Cổng Khách Hàng</span>
     </div>
   </section>
 
@@ -139,7 +139,7 @@
     <div class="card">
       <h2 style="margin-top:0">Câu hỏi thường gặp</h2>
       <div style="font-size:0.88rem;color:#d1d5db;line-height:1.55">
-        <p style="margin:0 0 8px"><strong>• Thanh toán xong bao lâu nhận file?</strong><br><span style="color:var(--muted)">Từ 2–5 giây khi hệ thống nhận webhook tự động, hoặc bạn bấm nút <em>"Tôi đã chuyển khoản"</em> / gửi bill qua Zalo để được duyệt mở khóa ngay trong vài phút.</span></p>
+        <p style="margin:0 0 8px"><strong>• Thanh toán xong bao lâu nhận file?</strong><br><span style="color:var(--muted)">Từ 2–5 giây khi hệ thống nhận webhook tự động, hoặc bạn bấm nút <em>"Tôi đã chuyển khoản"</em> để được duyệt mở khóa ngay trong vài phút.</span></p>
         <p style="margin:0 0 8px"><strong>• Có tốn phí duy trì hàng tháng không?</strong><br><span style="color:var(--muted)">Không. Trả 1 lần duy nhất, nhận toàn bộ mã nguồn để tự dùng vĩnh viễn.</span></p>
         <p style="margin:0 0 8px"><strong>• Dùng thử trước khi mua được không?</strong><br><span style="color:var(--muted)">Được — bấm nút <em>Demo</em> trên từng sản phẩm hoặc dùng công cụ <em>Tính lãi sàn miễn phí</em>.</span></p>
         <p style="margin:0"><strong>• Có được hỗ trợ cài đặt &amp; cập nhật không?</strong><br><span style="color:var(--muted)">Có — mỗi gói đều kèm hướng dẫn chi tiết và được tải lại bản cập nhật miễn phí trọn đời qua mã đơn.</span></p>
@@ -343,7 +343,7 @@
       } else {
         body.innerHTML = `
           <div class="box">Sản phẩm: <strong>${escHtml(order.productName)}</strong><br>Số tiền: <strong>${fmt(order.amountVnd)}</strong><br>Mã đơn: <strong>${escHtml(order.orderCode)}</strong></div>
-          <div class="box" style="border-color:#854d0e;color:#fde68a">Hệ thống đang ở chế độ thử nghiệm (chưa cấu hình STK nhận tiền). Vui lòng liên hệ shop qua Zalo để được hỗ trợ.</div>
+          <div class="box" style="border-color:#854d0e;color:#fde68a">Hệ thống đang ở chế độ thử nghiệm (chưa cấu hình STK nhận tiền).</div>
           <div id="payStatus" style="text-align:center;color:#9ca3af;font-size:0.88rem">Đang chờ xác nhận đơn...</div>
         `;
       }
@@ -385,7 +385,7 @@
           return;
         }
         if (btn) btn.textContent = '✓ Đã báo chuyển khoản';
-        if (msgEl) msgEl.textContent = '✓ Đã ghi nhận! Shop đang đối soát MoMo và sẽ mở khóa tự động ở ngay khung này (hoặc nhắn Zalo 0899755721 để duyệt tức thì).';
+        if (msgEl) msgEl.textContent = '✓ Đã ghi nhận! Shop đang đối soát MoMo và sẽ mở khóa tự động ngay tại khung này trong ít phút.';
       } catch {
         if (btn) { btn.disabled = false; btn.textContent = '✓ Tôi đã chuyển khoản'; }
       }

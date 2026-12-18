@@ -398,7 +398,7 @@ function getCfg(env) {
     bankLabel: env.BANK_LABEL || ((bankBin === '971025' || String(bankBin).toLowerCase() === 'momo') ? 'Ví điện tử MoMo' : 'Ngân hàng / VietQR'),
     bankAccount: env.BANK_ACCOUNT || '',
     bankAccountName: env.BANK_ACCOUNT_NAME || '',
-    supportZalo: env.SUPPORT_ZALO || env.BANK_ACCOUNT || '',
+    supportZalo: env.SUPPORT_ZALO || '',
     webhookSecret: env.WEBHOOK_SECRET || '',
     adminToken: env.ADMIN_TOKEN || '',
     adminUsername: env.ADMIN_USERNAME || 'admin',
