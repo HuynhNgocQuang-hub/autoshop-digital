@@ -71,7 +71,8 @@
       </div>
     </div>
     <div style="margin-top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-      <button onclick="quickApplyPromo('LAUNCH20')" style="background:#052e16;color:#86efac;border:1px solid #166534;padding:5px 12px;font-size:0.8rem;border-radius:99px">🔥 Bấm để giảm 20%: LAUNCH20 (chỉ từ 20.000đ • Full Combo 5 món 39.200đ)</button>
+      <button onclick="buyComboWithLaunch20()" style="background:linear-gradient(135deg,#22c55e,#16a34a);color:#052e16;padding:9px 16px;font-size:0.9rem;border-radius:10px;box-shadow:0 4px 14px rgba(34,197,94,0.28)">⚡ Áp mã LAUNCH20 &amp; Mua Combo 5 món (39.200đ)</button>
+      <button onclick="quickApplyPromo('LAUNCH20')" style="background:#052e16;color:#86efac;border:1px solid #166534;padding:7px 12px;font-size:0.8rem;border-radius:99px">🔥 Giảm 20% toàn bộ: LAUNCH20 (từ 20.000đ)</button>
       <div id="promoMsg" style="font-size:0.84rem;color:#86efac"></div>
     </div>
     <div style="margin-top:14px;display:flex;gap:14px;flex-wrap:wrap;font-size:0.82rem;color:#cbd5e1">
@@ -409,9 +410,16 @@
       setTimeout(() => { btn.textContent = old; }, 1200);
     }
 
-    function quickApplyPromo(code) {
+    async function quickApplyPromo(code) {
       document.getElementById('promoInput').value = code;
-      applyPromo();
+      await applyPromo();
+    }
+
+    async function buyComboWithLaunch20() {
+      if (!activePromo || activePromo.code !== 'LAUNCH20') {
+        await quickApplyPromo('LAUNCH20');
+      }
+      await buy('autoshop-combo-all');
     }
 
     function closeModal() {
