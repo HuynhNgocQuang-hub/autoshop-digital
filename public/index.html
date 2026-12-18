@@ -71,8 +71,14 @@
       </div>
     </div>
     <div style="margin-top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-      <button onclick="quickApplyPromo('LAUNCH20')" style="background:#052e16;color:#86efac;border:1px solid #166534;padding:4px 10px;font-size:0.78rem;border-radius:99px">🔥 Bấm để giảm 20%: LAUNCH20</button>
+      <button onclick="quickApplyPromo('LAUNCH20')" style="background:#052e16;color:#86efac;border:1px solid #166534;padding:5px 12px;font-size:0.8rem;border-radius:99px">🔥 Bấm để giảm 20%: LAUNCH20 (chỉ từ 31.200đ • Full Combo 5 món 103.200đ)</button>
       <div id="promoMsg" style="font-size:0.84rem;color:#86efac"></div>
+    </div>
+    <div style="margin-top:14px;display:flex;gap:14px;flex-wrap:wrap;font-size:0.82rem;color:#cbd5e1">
+      <span>✓ Mua 1 lần dùng vĩnh viễn</span>
+      <span>✓ Xem Demo trực tiếp trước khi mua</span>
+      <span>✓ Nhận file .zip &amp; Key không qua trung gian</span>
+      <span>✓ Hỗ trợ cài đặt qua Zalo <strong style="color:#38bdf8">0899755721</strong></span>
     </div>
   </section>
 
@@ -121,7 +127,7 @@
     <div class="card">
       <h2 style="margin-top:0">Câu hỏi thường gặp</h2>
       <div style="font-size:0.88rem;color:#d1d5db;line-height:1.55">
-        <p style="margin:0 0 8px"><strong>• Thanh toán xong bao lâu nhận file?</strong><br><span style="color:var(--muted)">Ngay lập tức (2–5 giây) sau khi hệ thống nhận webhook chuyển khoản VietQR.</span></p>
+        <p style="margin:0 0 8px"><strong>• Thanh toán xong bao lâu nhận file?</strong><br><span style="color:var(--muted)">Từ 2–5 giây khi hệ thống nhận webhook tự động, hoặc bạn bấm nút <em>"Tôi đã chuyển khoản"</em> / gửi bill qua Zalo để được duyệt mở khóa ngay trong vài phút.</span></p>
         <p style="margin:0 0 8px"><strong>• Có tốn phí duy trì hàng tháng không?</strong><br><span style="color:var(--muted)">Không. Trả 1 lần duy nhất, nhận toàn bộ mã nguồn để tự dùng vĩnh viễn.</span></p>
         <p style="margin:0 0 8px"><strong>• Dùng thử trước khi mua được không?</strong><br><span style="color:var(--muted)">Được — bấm nút <em>Demo</em> trên từng sản phẩm hoặc dùng công cụ <em>Tính lãi sàn miễn phí</em>.</span></p>
         <p style="margin:0"><strong>• Có được hỗ trợ cài đặt &amp; cập nhật không?</strong><br><span style="color:var(--muted)">Có — mỗi gói đều kèm hướng dẫn chi tiết và được tải lại bản cập nhật miễn phí trọn đời qua mã đơn.</span></p>
@@ -272,7 +278,12 @@
             <a href="${order.vietqrUrl}" target="_blank" rel="noopener" download="vietqr-${escHtml(order.orderCode)}.png" style="display:inline-block;margin-top:8px;font-size:0.78rem;color:#0284c7;font-weight:700;text-decoration:none">⬇ Mở / Lưu ảnh QR trên điện thoại</a>
           </div>
           <div id="payStatus" style="text-align:center;color:#9ca3af;font-size:0.88rem">
-            Đang chờ xác nhận thanh toán...
+            <div>Đang chờ xác nhận thanh toán...</div>
+            <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center">
+              <input id="transferNote" placeholder="4 số cuối SĐT / Mã GD MoMo (tùy chọn)" style="flex:1;min-width:190px;padding:7px 10px;border-radius:8px;border:1px solid #374151;background:#0b1220;color:#f9fafb;font-size:0.8rem" />
+              <button id="reportPaidBtn" onclick="reportPaid('${escHtml(order.orderCode)}', this)" style="padding:7px 12px;font-size:0.8rem;background:#f59e0b;color:#0f172a">✓ Tôi đã chuyển khoản</button>
+            </div>
+            <div id="reportPaidMsg" style="margin-top:6px;font-size:0.78rem;color:#fde68a"></div>
             <div style="margin-top:8px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
               <button onclick="copyText('Mình đã chuyển ${order.amountVnd}đ cho đơn ${escHtml(order.orderCode)} (${escHtml(order.productName)}), shop xác nhận giúp mình nhé!', this)" style="padding:6px 10px;font-size:0.78rem;background:#1f2937;color:#e5e7eb;border:1px solid #374151">Copy tin báo đã chuyển khoản</button>
               ${supportZalo ? `<a href="https://zalo.me/${supportZalo}" target="_blank" rel="noopener" style="padding:6px 10px;font-size:0.78rem;background:#0068ff;color:#fff;border-radius:10px;text-decoration:none;font-weight:700">💬 Gửi bill qua Zalo</a>` : ''}
@@ -309,6 +320,29 @@
           <a class="dl-btn" href="${escHtml(data.downloadUrl)}">⬇ Tải xuống gói sản phẩm (.zip)</a>
           <div style="margin-top:8px"><a href="/customer?order=${encodeURIComponent(data.orderCode)}" style="color:#93c5fd;font-size:0.82rem;text-decoration:none">Quản lý đơn &amp; tải lại sau tại Cổng Khách Hàng →</a></div>
         `;
+      }
+    }
+
+    async function reportPaid(orderCode, btn) {
+      const note = (document.getElementById('transferNote')?.value || '').trim();
+      const msgEl = document.getElementById('reportPaidMsg');
+      if (btn) { btn.disabled = true; btn.textContent = 'Đang gửi báo cáo...'; }
+      try {
+        const res = await fetch(`/api/orders/${encodeURIComponent(orderCode)}/notify-paid`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ note })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          if (msgEl) msgEl.innerHTML = `<span style="color:#f87171">${escHtml(data.error || 'Không gửi được thông báo.')}</span>`;
+          if (btn) { btn.disabled = false; btn.textContent = '✓ Tôi đã chuyển khoản'; }
+          return;
+        }
+        if (btn) btn.textContent = '✓ Đã báo chuyển khoản';
+        if (msgEl) msgEl.textContent = '✓ Đã ghi nhận! Shop đang đối soát MoMo và sẽ mở khóa tự động ở ngay khung này (hoặc nhắn Zalo 0899755721 để duyệt tức thì).';
+      } catch {
+        if (btn) { btn.disabled = false; btn.textContent = '✓ Tôi đã chuyển khoản'; }
       }
     }
 

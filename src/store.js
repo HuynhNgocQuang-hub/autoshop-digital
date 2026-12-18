@@ -279,6 +279,24 @@ function createStore(dataDir) {
     return order;
   }
 
+  function notifyOrderPaid(orderCode, note = '') {
+    const state = readState();
+    const order = state.orders.find((o) => o.orderCode === orderCode);
+    if (!order) return null;
+    if (order.status !== 'PENDING') return { error: 'Đơn hàng không còn ở trạng thái chờ thanh toán.', order };
+    const cleanNote = sanitizeText(note, 160);
+    order.buyerNotifiedAt = new Date().toISOString();
+    if (cleanNote) order.paymentNote = cleanNote;
+    state.logs.unshift({
+      at: order.buyerNotifiedAt,
+      event: 'BUYER_REPORTED_PAID',
+      detail: `${orderCode} buyer reported transfer${cleanNote ? ` (${cleanNote})` : ''}`,
+    });
+    state.logs = state.logs.slice(0, 100);
+    writeState(state);
+    return { order };
+  }
+
   function addExpense({ title, amountVnd, category = 'infra' }) {
     const state = readState();
     const expense = {
@@ -743,6 +761,7 @@ function createStore(dataDir) {
     getOrdersByEmail,
     confirmOrder,
     cancelOrder,
+    notifyOrderPaid,
     findOrderByDownloadToken,
     addExpense,
     recordVisit,

@@ -604,6 +604,22 @@ function createApp(customConfig = {}) {
         });
       }
 
+      const notifyMatch = pathname.match(/^\/api\/orders\/([^/]+)\/notify-paid$/);
+      if (req.method === 'POST' && notifyMatch) {
+        const orderCode = decodeURIComponent(notifyMatch[1]);
+        const body = await readJsonBody(req);
+        const result = store.notifyOrderPaid(orderCode, body.note || '');
+        if (!result) return sendJson(res, 404, { error: 'Order not found' });
+        if (result.error) return sendJson(res, 400, { error: result.error });
+        return sendJson(res, 200, {
+          ok: true,
+          orderCode: result.order.orderCode,
+          status: result.order.status,
+          buyerNotifiedAt: result.order.buyerNotifiedAt,
+          paymentNote: result.order.paymentNote || '',
+        });
+      }
+
       if (req.method === 'GET' && pathname.startsWith('/api/orders/')) {
         const orderCode = decodeURIComponent(pathname.slice('/api/orders/'.length));
         const order = store.getOrder(orderCode);
@@ -616,6 +632,8 @@ function createApp(customConfig = {}) {
           status: order.status,
           createdAt: order.createdAt,
           paidAt: order.paidAt,
+          buyerNotifiedAt: order.buyerNotifiedAt || null,
+          paymentNote: order.paymentNote || '',
           downloadCount: order.downloadCount || 0,
           licenseKey: order.status === 'PAID' ? order.licenseKey : null,
           downloadUrl: order.status === 'PAID' ? `/download/${order.downloadToken}` : null,

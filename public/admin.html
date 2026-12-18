@@ -187,7 +187,7 @@
           <td>${escHtml(o.productName)}</td>
           <td>${o.customerEmail ? escHtml(o.customerEmail) : '<span style="color:#6b7280">—</span>'}</td>
           <td>${fmt(o.amountVnd)}</td>
-          <td><span class="badge ${o.status === 'PAID' ? 'paid' : ''}">${escHtml(o.status)}</span></td>
+          <td><span class="badge ${o.status === 'PAID' ? 'paid' : ''}">${escHtml(o.status)}</span>${o.status === 'PENDING' && o.buyerNotifiedAt ? ` <span class="badge" style="background:#78350f;color:#fde68a">🔔 Khách báo đã CK${o.paymentNote ? `: ${escHtml(o.paymentNote)}` : ''}</span>` : ''}</td>
           <td>${o.downloadCount || 0}</td>
           <td>${o.status === 'PENDING'
             ? `<div style="display:flex;gap:6px"><button onclick="confirmOrder('${escHtml(o.orderCode)}')">Xác nhận</button><button onclick="cancelOrder('${escHtml(o.orderCode)}')" style="background:#7f1d1d;color:#fecaca">Hủy</button></div>`
@@ -266,10 +266,13 @@
       const conv = data.totalOrders > 0 ? ((data.paidOrdersCount / data.totalOrders) * 100).toFixed(1) : '0.0';
       document.getElementById('paidCount').textContent = `${data.paidOrdersCount} / ${data.totalOrders} (${conv}%)`;
       const alertBox = document.getElementById('pendingAlert');
+      const reportedCount = (data.orders || []).filter((o) => o.status === 'PENDING' && o.buyerNotifiedAt).length;
       if (data.pendingOrdersCount > 0) {
         alertBox.style.display = 'flex';
-        document.getElementById('pendingAlertText').textContent = `⏳ Có ${data.pendingOrdersCount} đơn đang chờ xác nhận chuyển khoản MoMo.`;
-        document.title = `(${data.pendingOrdersCount} chờ) AutoShop Admin`;
+        document.getElementById('pendingAlertText').textContent = reportedCount > 0
+          ? `🔔 KHẨN: Có ${reportedCount} đơn KHÁCH VỪA BÁO ĐÃ CHUYỂN KHOẢN (tổng ${data.pendingOrdersCount} đơn PENDING) — kiểm tra MoMo 0899755721 và bấm Xác nhận!`
+          : `⏳ Có ${data.pendingOrdersCount} đơn đang chờ xác nhận chuyển khoản MoMo.`;
+        document.title = reportedCount > 0 ? `(${reportedCount} ĐÃ CK!) AutoShop Admin` : `(${data.pendingOrdersCount} chờ) AutoShop Admin`;
       } else {
         alertBox.style.display = 'none';
         document.title = 'AutoShop — Survival Treasury & Admin';

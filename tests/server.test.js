@@ -135,6 +135,19 @@ test('AutoShop end-to-end survival flow', async (t) => {
   assert.equal(comboOrderRes.status, 201);
   const comboOrder = await comboOrderRes.json();
   assert.equal(comboOrder.amountVnd, 129000);
+  const notifyRes = await fetch(`${baseUrl}/api/orders/${comboOrder.orderCode}/notify-paid`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ note: 'MoMo 5721' }),
+  });
+  assert.equal(notifyRes.status, 200);
+  const notifyJson = await notifyRes.json();
+  assert.equal(notifyJson.status, 'PENDING');
+  assert.ok(notifyJson.buyerNotifiedAt);
+  const comboStatusBefore = await (await fetch(`${baseUrl}/api/orders/${comboOrder.orderCode}`)).json();
+  assert.equal(comboStatusBefore.status, 'PENDING');
+  assert.equal(comboStatusBefore.downloadUrl, null);
+  assert.equal(comboStatusBefore.paymentNote, 'MoMo 5721');
   const comboConfirm = await fetch(`${baseUrl}/api/admin/orders/${comboOrder.orderCode}/confirm`, {
     method: 'POST',
     headers: { 'x-admin-token': 'test-admin-token' },

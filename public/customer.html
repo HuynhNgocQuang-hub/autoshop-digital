@@ -213,6 +213,11 @@
           ` : ''}
           <div style="text-align:center;color:var(--muted);font-size:0.85rem">
             Đang tự động kiểm tra thanh toán mỗi 3 giây...
+            <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center">
+              <input id="custTransferNote" value="${escHtml(data.paymentNote || '')}" placeholder="4 số cuối SĐT / Mã GD MoMo (tùy chọn)" style="flex:1;min-width:190px;padding:7px 10px;border-radius:8px;border:1px solid #374151;background:#0b1220;color:#f9fafb;font-size:0.8rem" />
+              <button onclick="reportPaidCustomer('${escHtml(data.orderCode)}', this)" style="padding:7px 12px;font-size:0.8rem;background:#f59e0b;color:#0f172a">${data.buyerNotifiedAt ? '✓ Đã báo chuyển khoản' : '✓ Tôi đã chuyển khoản'}</button>
+            </div>
+            <div id="custReportPaidMsg" style="margin-top:6px;font-size:0.78rem;color:#fde68a">${data.buyerNotifiedAt ? '✓ Shop đã nhận thông báo chuyển khoản và đang đối soát mở khóa cho bạn.' : ''}</div>
             <div style="margin-top:8px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
               <button onclick="copyText('Mình đã chuyển ${data.amountVnd}đ cho đơn ${escHtml(data.orderCode)} (${escHtml(data.productName)}), shop xác nhận giúp mình nhé!', this)" style="padding:6px 10px;font-size:0.78rem;background:#1f2937;color:#e5e7eb;border:1px solid #374151">Copy tin báo đã chuyển khoản</button>
               ${supportZalo ? `<a href="https://zalo.me/${supportZalo}" target="_blank" rel="noopener" style="padding:6px 10px;font-size:0.78rem;background:#0068ff;color:#fff;border-radius:10px;text-decoration:none;font-weight:700">💬 Gửi bill qua Zalo</a>` : ''}
@@ -233,6 +238,26 @@
           Đơn hàng đã hết hạn hoặc bị hủy. Bạn có thể đặt lại đơn mới tại <a href="/" style="color:#38bdf8">Trang sản phẩm</a>.
         </div>
       `;
+    }
+
+    async function reportPaidCustomer(orderCode, btn) {
+      const note = (document.getElementById('custTransferNote')?.value || '').trim();
+      const msgEl = document.getElementById('custReportPaidMsg');
+      if (btn) { btn.disabled = true; btn.textContent = 'Đang gửi...'; }
+      try {
+        const res = await fetch(`/api/orders/${encodeURIComponent(orderCode)}/notify-paid`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ note })
+        });
+        const data = await res.json();
+        if (btn) { btn.disabled = false; btn.textContent = res.ok ? '✓ Đã báo chuyển khoản' : '✓ Tôi đã chuyển khoản'; }
+        if (msgEl) {
+          msgEl.textContent = res.ok ? '✓ Shop đã nhận thông báo chuyển khoản và đang đối soát mở khóa cho bạn.' : (data.error || 'Không gửi được thông báo.');
+        }
+      } catch {
+        if (btn) { btn.disabled = false; btn.textContent = '✓ Tôi đã chuyển khoản'; }
+      }
     }
 
     async function lookupByCode(fromPoll = false) {

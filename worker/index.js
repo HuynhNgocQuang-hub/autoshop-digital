@@ -670,11 +670,27 @@ export default {
         return jsonRes(201, { orderCode: order.orderCode, productId: order.productId, productName: order.productName, originalAmountVnd: order.originalAmountVnd, discountVnd: order.discountVnd, promoCode: order.promoCode, amountVnd: order.amountVnd, status: order.status, paymentMode: order.paymentMethod, vietqrUrl: buildVietQrUrl(cfg, order), bankInfo: cfg.bankAccount ? { bankBin: cfg.bankBin, bankLabel: cfg.bankLabel, bankAccount: cfg.bankAccount, accountName: cfg.bankAccountName } : null });
       }
 
+      const notifyMatch = pathname.match(/^\/api\/orders\/([^/]+)\/notify-paid$/);
+      if (method === 'POST' && notifyMatch) {
+        const code = decodeURIComponent(notifyMatch[1]);
+        const o = state.orders.find((x) => x.orderCode === code);
+        if (!o) return jsonRes(404, { error: 'Order not found' });
+        if (o.status !== 'PENDING') return jsonRes(400, { error: 'Đơn hàng không còn ở trạng thái chờ thanh toán.' });
+        const body = await request.json().catch(() => ({}));
+        const cleanNote = sanitizeText(body.note || '', 160);
+        o.buyerNotifiedAt = new Date().toISOString();
+        if (cleanNote) o.paymentNote = cleanNote;
+        state.logs.unshift({ at: o.buyerNotifiedAt, event: 'BUYER_REPORTED_PAID', detail: `${code} buyer reported transfer${cleanNote ? ` (${cleanNote})` : ''}` });
+        state.logs = state.logs.slice(0, 100);
+        await writeState(env.SHOP_DB, state);
+        return jsonRes(200, { ok: true, orderCode: o.orderCode, status: o.status, buyerNotifiedAt: o.buyerNotifiedAt, paymentNote: o.paymentNote || '' });
+      }
+
       if (method === 'GET' && pathname.startsWith('/api/orders/')) {
         const code = decodeURIComponent(pathname.slice('/api/orders/'.length));
         const o = state.orders.find((x) => x.orderCode === code);
         if (!o) return jsonRes(404, { error: 'Order not found' });
-        return jsonRes(200, { orderCode: o.orderCode, productName: o.productName, amountVnd: o.amountVnd, status: o.status, createdAt: o.createdAt, paidAt: o.paidAt, downloadCount: o.downloadCount || 0, licenseKey: o.status === 'PAID' ? o.licenseKey : null, downloadUrl: o.status === 'PAID' ? `/download/${o.downloadToken}` : null, vietqrUrl: o.status === 'PENDING' ? buildVietQrUrl(cfg, o) : null, bankInfo: o.status === 'PENDING' && cfg.bankAccount ? { bankBin: cfg.bankBin, bankLabel: cfg.bankLabel, bankAccount: cfg.bankAccount, accountName: cfg.bankAccountName } : null });
+        return jsonRes(200, { orderCode: o.orderCode, productName: o.productName, amountVnd: o.amountVnd, status: o.status, createdAt: o.createdAt, paidAt: o.paidAt, buyerNotifiedAt: o.buyerNotifiedAt || null, paymentNote: o.paymentNote || '', downloadCount: o.downloadCount || 0, licenseKey: o.status === 'PAID' ? o.licenseKey : null, downloadUrl: o.status === 'PAID' ? `/download/${o.downloadToken}` : null, vietqrUrl: o.status === 'PENDING' ? buildVietQrUrl(cfg, o) : null, bankInfo: o.status === 'PENDING' && cfg.bankAccount ? { bankBin: cfg.bankBin, bankLabel: cfg.bankLabel, bankAccount: cfg.bankAccount, accountName: cfg.bankAccountName } : null });
       }
 
       if (method === 'GET' && pathname === '/api/customer/orders') {

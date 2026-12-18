@@ -105,6 +105,20 @@ test('Cloudflare Worker serves storefront, JWT + Google OAuth2 auth, payments, z
   assert.equal(order.amountVnd, 47200);
   assert.ok(order.vietqrUrl.includes('0899755721'));
 
+  const notifyRes = await call(`/api/orders/${order.orderCode}/notify-paid`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ note: 'MoMo 9999' }),
+  });
+  assert.equal(notifyRes.status, 200);
+  const notifyJson = await notifyRes.json();
+  assert.equal(notifyJson.status, 'PENDING');
+  assert.ok(notifyJson.buyerNotifiedAt);
+  const pendingCheck = await (await call(`/api/orders/${order.orderCode}`)).json();
+  assert.equal(pendingCheck.status, 'PENDING');
+  assert.equal(pendingCheck.downloadUrl, null);
+  assert.equal(pendingCheck.paymentNote, 'MoMo 9999');
+
   const hook = await (await call('/api/webhook/payment', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-webhook-secret': 'worker-webhook-secret' },
