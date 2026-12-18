@@ -17,9 +17,13 @@ test('all storefront and product HTML pages have valid inline JavaScript syntax'
     'public/tools/quick-reply.html',
     'public/tools/vietqr-card.html',
     'products/vietqr-pos-kit/index.html',
+    'products/vietqr-pos-kit/preview.html',
+    'products/shop-automation-pack/preview.html',
     'products/mini-storefront-template/index.html',
+    'products/mini-storefront-template/preview.html',
     'products/ai-sales-prompts-pack/prompt-studio.html',
     'products/inventory-tracker-kit/index.html',
+    'products/inventory-tracker-kit/preview.html',
   ];
 
   for (const rel of htmlFiles) {
@@ -35,7 +39,19 @@ test('all storefront and product HTML pages have valid inline JavaScript syntax'
 });
 
 test('public guest, customer, and login pages never expose /admin links', () => {
-  for (const rel of ['public/index.html', 'public/customer.html', 'public/login.html']) {
+  for (const rel of [
+    'public/index.html',
+    'public/customer.html',
+    'public/login.html',
+    'public/tools/profit-calculator.html',
+    'public/tools/quick-reply.html',
+    'public/tools/vietqr-card.html',
+    'products/vietqr-pos-kit/preview.html',
+    'products/shop-automation-pack/preview.html',
+    'products/mini-storefront-template/preview.html',
+    'products/ai-sales-prompts-pack/preview.html',
+    'products/inventory-tracker-kit/preview.html',
+  ]) {
     const content = fs.readFileSync(path.join(ROOT, rel), 'utf8');
     assert.equal(content.includes('/admin'), false, `${rel} must not expose /admin`);
   }

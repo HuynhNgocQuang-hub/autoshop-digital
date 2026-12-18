@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Demo — BioShop Mini Storefront Template | AutoShop Digital</title>
+  <meta name="description" content="Xem thử giao diện bán hàng Link-in-Bio BioShop tích hợp nút mua & QR thanh toán nhanh trên mobile." />
+  <style>
+    * { box-sizing:border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin:0; background:#090d16; color:#f9fafb; padding:24px 16px 80px; }
+    .wrap { max-width:760px; margin:0 auto; }
+    .top { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:16px; }
+    .top a { color:#38bdf8; text-decoration:none; font-size:0.9rem; font-weight:600; }
+    .phone { max-width:390px; margin:0 auto; background:#09090b; border:2px solid #27272a; border-radius:26px; padding:20px; text-align:center; box-shadow:0 20px 50px rgba(0,0,0,0.5); }
+    .avatar { width:68px; height:68px; border-radius:50%; background:linear-gradient(135deg,#22c55e,#38bdf8); margin:0 auto 10px; display:flex; align-items:center; justify-content:center; font-weight:800; color:#052e16; font-size:1.3rem; }
+    .item { background:#18181b; border:1px solid #27272a; border-radius:12px; padding:12px; margin-top:10px; display:flex; justify-content:space-between; align-items:center; text-align:left; gap:10px; }
+    .btn { background:#22c55e; color:#052e16; border:none; border-radius:9px; padding:8px 12px; font-weight:700; cursor:pointer; }
+    .cta-bar { margin-top:22px; background:linear-gradient(135deg,#052e16,#0c4a6e); border:1px solid #166534; border-radius:14px; padding:16px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+    .cta-btn { background:#22c55e; color:#052e16; text-decoration:none; font-weight:800; padding:11px 16px; border-radius:10px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <a href="/">← Quay lại AutoShop Digital</a>
+      <button onclick="cycleAccent()" style="background:#1e293b;color:#f8fafc;border:1px solid #334155;border-radius:8px;padding:6px 12px;cursor:pointer;font-size:0.84rem">🎨 Thử đổi màu chủ đạo</button>
+    </div>
+
+    <div class="phone">
+      <div class="avatar" id="av">BS</div>
+      <h2 style="margin:0 0 4px;font-size:1.15rem">Shop Của Bạn (Link-in-Bio)</h2>
+      <p style="margin:0 0 12px;color:#a1a1aa;font-size:0.84rem">Tài liệu số &amp; Dịch vụ • Chốt đơn &amp; QR 1 chạm</p>
+      <div class="item">
+        <div><strong>Ebook Setup Quảng Cáo</strong><div style="color:#a1a1aa;font-size:0.78rem">Hướng dẫn A-Z cho shop mới</div><div style="color:#4ade80;font-weight:800;margin-top:3px">99.000 đ</div></div>
+        <button class="btn demoBtn" onclick="alert('Ở bản đầy đủ (.zip), bấm Mua ngay sẽ hiện hộp thoại VietQR MoMo/Ngân hàng điền sẵn số tiền & STK của bạn.')">Mua</button>
+      </div>
+      <div class="item">
+        <div><strong>Preset Chỉnh Ảnh Sản Phẩm</strong><div style="color:#a1a1aa;font-size:0.78rem">15 preset Lightroom Mobile</div><div style="color:#4ade80;font-weight:800;margin-top:3px">69.000 đ</div></div>
+        <button class="btn demoBtn" onclick="alert('Bạn chỉ cần sửa cấu hình SHOP_CONFIG (tên shop, STK, sản phẩm) trong 1 file HTML duy nhất!')">Mua</button>
+      </div>
+    </div>
+
+    <div class="cta-bar">
+      <div>
+        <strong style="font-size:1.02rem">Nhận file mã nguồn BioShop (chỉnh 5 phút là bán được ngay)</strong><br>
+        <span style="font-size:0.86rem;color:#cbd5e1">Chỉ <strong>39.200đ</strong> với mã <code>LAUNCH20</code> (giá gốc 49.000đ) hoặc lấy <strong>Combo 5 món 103.200đ</strong>.</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="cta-btn" href="/?product=mini-storefront-template&amp;promo=LAUNCH20">Mua ngay -20% →</a>
+        <a class="cta-btn" href="/?product=autoshop-combo-all&amp;promo=LAUNCH20" style="background:#38bdf8;color:#082f49">Xem Combo 5 món</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const accents = ['#22c55e', '#38bdf8', '#f59e0b', '#ec4899'];
+    let cur = 0;
+    function cycleAccent() {
+      cur = (cur + 1) % accents.length;
+      const c = accents[cur];
+      document.getElementById('av').style.background = c;
+      document.querySelectorAll('.demoBtn').forEach((b) => { b.style.background = c; });
+    }
+  </script>
+</body>
+</html>

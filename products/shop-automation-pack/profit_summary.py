@@ -4,9 +4,18 @@ Part of Shop Automation Pack
 Usage: python profit_summary.py sample_orders.csv
 """
 import csv
+import re
 import sys
 from collections import defaultdict
 from pathlib import Path
+
+
+def parse_number(raw) -> float:
+    cleaned = re.sub(r"[^0-9.-]", "", str(raw or "").replace(",", ""))
+    try:
+        return float(cleaned) if cleaned else 0.0
+    except ValueError:
+        return 0.0
 
 
 def summarize(csv_path: str, out_file: str = "profit_report.md") -> str:
@@ -30,8 +39,8 @@ def summarize(csv_path: str, out_file: str = "profit_report.md") -> str:
                 continue
             paid_orders += 1
             item = (row.get("Item") or "Khác").strip()
-            amount = float(row.get("Amount", 0) or 0)
-            profit = float(row.get("Profit", 0) or 0)
+            amount = parse_number(row.get("Amount", 0))
+            profit = parse_number(row.get("Profit", 0))
             total_revenue += amount
             total_profit += profit
             by_item[item]["count"] += 1
@@ -52,8 +61,9 @@ def summarize(csv_path: str, out_file: str = "profit_report.md") -> str:
         "| :--- | ---: | ---: | ---: |",
     ]
     for item, stats in ranked:
+        safe_item = item.replace("|", "\\|")
         lines.append(
-            f"| {item} | {stats['count']} | {stats['revenue']:,.0f} | {stats['profit']:,.0f} |"
+            f"| {safe_item} | {stats['count']} | {stats['revenue']:,.0f} | {stats['profit']:,.0f} |"
         )
 
     report = "\n".join(lines) + "\n"

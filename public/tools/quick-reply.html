@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Tạo Tin Nhắn Chốt Đơn &amp; Nhắc Thanh Toán Nhanh — AutoShop Digital</title>
   <meta name="description" content="Tạo nhanh mẫu tin nhắn xác nhận đơn hàng, gửi STK chuyển khoản, xác nhận COD và nhắc thanh toán chuyên nghiệp cho shop Facebook/Zalo/TikTok." />
+  <meta property="og:title" content="Tạo Tin Nhắn Chốt Đơn &amp; Nhắc Thanh Toán Nhanh Trong 3 Giây" />
+  <meta property="og:description" content="Mẫu tin xác nhận đơn, gửi STK/VietQR, báo COD &amp; mã vận đơn miễn phí cho chủ shop Zalo/Facebook/TikTok." />
+  <meta property="og:type" content="website" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -66,8 +69,16 @@
         <label>Tổng tiền (đ)</label>
         <input id="amount" type="number" value="299000" step="1000" oninput="renderMsg()" />
 
-        <label>Thông tin nhận tiền / Mã vận đơn</label>
+        <label>Thông tin nhận tiền (STK / MoMo)</label>
         <input id="bank" value="MB Bank 0123456789 - NGUYEN VAN A" oninput="renderMsg()" />
+
+        <div id="trackWrap" style="display:none">
+          <label>Mã vận đơn / Đơn vị vận chuyển</label>
+          <input id="tracking" value="GHN - G8ABCD123" oninput="renderMsg()" />
+        </div>
+
+        <label>Link ảnh QR đính kèm (tùy chọn)</label>
+        <input id="qrUrl" placeholder="Dán link VietQR hoặc tạo bên Tạo thẻ VietQR" oninput="renderMsg()" />
       </div>
 
       <div class="card">
@@ -75,8 +86,8 @@
         <textarea id="out"></textarea>
         <button id="copyBtn" onclick="copyMsg()">Copy Tin Nhắn Ngay</button>
         <div class="cta">
-          💡 Muốn gửi kèm <strong>mã VietQR tự động điền sẵn số tiền</strong> + lưu sổ đơn + 30 Prompt AI bán hàng?
-          <br><a href="/?promo=LAUNCH20">Nhận ưu đãi -20% (từ 31.200đ • Full Combo 5 món chỉ 103.200đ) →</a>
+          💡 Muốn mở khóa <strong>30 Prompt AI chốt đơn &amp; xử lý từ chối</strong> hoặc gửi kèm <strong>VietQR POS</strong>?
+          <br><a href="/preview/ai-sales-prompts-pack">Xem thử 3 Prompt AI miễn phí</a> • <a href="/?product=ai-sales-prompts-pack&amp;promo=LAUNCH20">Mua gói Prompt AI (31.200đ -20%) →</a>
         </div>
       </div>
     </div>
@@ -86,6 +97,12 @@
     const BANK_KEY = 'autoshop_qr_bank_v1';
     const savedBank = localStorage.getItem(BANK_KEY);
     if (savedBank) document.getElementById('bank').value = savedBank;
+    (function loadParams() {
+      const q = new URLSearchParams(location.search);
+      if (q.get('amount')) document.getElementById('amount').value = q.get('amount');
+      if (q.get('note')) document.getElementById('item').value = q.get('note');
+      if (q.get('qr')) document.getElementById('qrUrl').value = q.get('qr');
+    })();
 
     const fmt = (n) => Number(n || 0).toLocaleString('vi-VN') + 'đ';
 
@@ -95,17 +112,21 @@
       const item = document.getElementById('item').value.trim() || 'Sản phẩm';
       const amount = fmt(document.getElementById('amount').value);
       const bank = document.getElementById('bank').value.trim();
+      const tracking = (document.getElementById('tracking')?.value || '').trim();
+      const qrUrl = (document.getElementById('qrUrl')?.value || '').trim();
+      document.getElementById('trackWrap').style.display = tpl === 'shipped' ? 'block' : 'none';
       if (bank) localStorage.setItem(BANK_KEY, bank);
 
+      const qrLine = qrUrl ? `\nLink mã QR chuyển khoản nhanh: ${qrUrl}` : '';
       let msg = '';
       if (tpl === 'bank') {
-        msg = `Dạ em chào ${cust}, em xác nhận đơn hàng của mình ạ:\n• Sản phẩm: ${item}\n• Tổng thanh toán: ${amount}\n\n${cust} chuyển khoản giúp em qua:\n${bank}\n(Nội dung: Tên + SĐT). Chuyển xong báo em để em đóng gói gửi ngay nhé ạ!`;
+        msg = `Dạ em chào ${cust}, em xác nhận đơn hàng của mình ạ:\n• Sản phẩm: ${item}\n• Tổng thanh toán: ${amount}\n\n${cust} chuyển khoản giúp em qua:\n${bank}\n(Nội dung: Tên + SĐT).${qrLine}\nChuyển xong báo em để em đóng gói gửi ngay nhé ạ!`;
       } else if (tpl === 'cod') {
         msg = `Dạ em chào ${cust}, shop đã lên đơn thành công:\n• Sản phẩm: ${item}\n• Tổng tiền thu hộ (COD): ${amount}\n\nĐơn dự kiến giao trong 2-3 ngày tới, ${cust} để ý điện thoại giúp shop ạ. Em cảm ơn!`;
       } else if (tpl === 'remind') {
-        msg = `Dạ em chào ${cust}, em gửi lại thông tin thanh toán cho đơn "${item}" (${amount}) để mình tiện chuyển khoản ạ:\n${bank}\nKhi nào tiện ${cust} chuyển giúp em để em giữ hàng và gửi sớm cho mình nha!`;
+        msg = `Dạ em chào ${cust}, em gửi lại thông tin thanh toán cho đơn "${item}" (${amount}) để mình tiện chuyển khoản ạ:\n${bank}${qrLine}\nKhi nào tiện ${cust} chuyển giúp em để em giữ hàng và gửi sớm cho mình nha!`;
       } else {
-        msg = `Dạ chào ${cust}, đơn hàng "${item}" (${amount}) đã được shop bàn giao cho đơn vị vận chuyển rồi ạ.\nThông tin đơn / vận đơn: ${bank}\nCảm ơn ${cust} đã ủng hộ shop!`;
+        msg = `Dạ chào ${cust}, đơn hàng "${item}" (${amount}) đã được shop bàn giao cho đơn vị vận chuyển rồi ạ.\nMã vận đơn: ${tracking || 'Đang cập nhật'}\nCảm ơn ${cust} đã ủng hộ shop!`;
       }
       document.getElementById('out').value = msg;
     }

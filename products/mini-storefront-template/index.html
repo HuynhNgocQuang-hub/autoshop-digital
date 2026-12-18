@@ -90,7 +90,7 @@
       const p = SHOP_CONFIG.products[idx];
       const code = 'BIO' + Date.now().toString().slice(-5);
       const qr = `https://img.vietqr.io/image/${SHOP_CONFIG.bankBin}-${encodeURIComponent(SHOP_CONFIG.bankAccount)}-compact2.png?amount=${p.price}&addInfo=${encodeURIComponent(code)}&accountName=${encodeURIComponent(SHOP_CONFIG.accountName)}`;
-      window._bioPayText = `STK: ${SHOP_CONFIG.bankAccount} (${SHOP_CONFIG.accountName}) • Số tiền: ${p.price}đ • Nội dung: ${code}`;
+      window._bioPayText = `STK: ${SHOP_CONFIG.bankAccount} (${SHOP_CONFIG.accountName}) • Số tiền: ${fmt(p.price)} • Nội dung: ${code}`;
       document.getElementById('mTitle').textContent = p.name;
       document.getElementById('mInfo').textContent = `${fmt(p.price)} • Nội dung CK: ${code}`;
       document.getElementById('mQr').src = qr;

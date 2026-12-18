@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Công cụ tính giá bán &amp; lãi ròng Shopee / TikTok / COD — AutoShop Digital</title>
   <meta name="description" content="Tính nhanh giá bán đề xuất, phí sàn, phí thanh toán, hoàn đơn và lợi nhuận ròng cho shop bán hàng online. Miễn phí 100%." />
+  <meta property="og:title" content="Máy tính Giá Bán &amp; Lãi Ròng Sàn Shopee / TikTok / COD (Miễn phí)" />
+  <meta property="og:description" content="Nhập giá vốn, % phí sàn, quảng cáo và phí hoàn 2 chiều để biết ngay giá hòa vốn và giá bán có lãi." />
+  <meta property="og:type" content="website" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -87,14 +90,18 @@
           </div>
         </div>
 
+        <div>
+          <label>Chi phí quảng cáo / 1 đơn (đ)</label>
+          <input id="adsCost" type="number" value="15000" min="0" oninput="calc()" />
+        </div>
         <div class="row2">
-          <div>
-            <label>Chi phí quảng cáo / 1 đơn (đ)</label>
-            <input id="adsCost" type="number" value="15000" min="0" oninput="calc()" />
-          </div>
           <div>
             <label>Tỷ lệ hoàn / hủy đơn (%)</label>
             <input id="returnPct" type="number" value="4" min="0" max="90" step="0.5" oninput="calc()" />
+          </div>
+          <div>
+            <label>Phí ship / phạt hoàn 2 chiều (đ)</label>
+            <input id="returnShip" type="number" value="25000" min="0" step="1000" oninput="calc()" />
           </div>
         </div>
 
@@ -160,9 +167,10 @@
       const pack = Number(document.getElementById('packCost').value || 0);
       const ads = Number(document.getElementById('adsCost').value || 0);
       const returnPct = Number(document.getElementById('returnPct').value || 0) / 100;
+      const returnShip = Number(document.getElementById('returnShip')?.value || 0);
 
       const fee = price * feePct;
-      const returnReserve = (pack + ads) * returnPct;
+      const returnReserve = (pack + ads + returnShip) * returnPct;
       const net = price - fee - cost - pack - ads - returnReserve;
       const margin = price > 0 ? (net / price) * 100 : 0;
       const breakEven = feePct < 1 ? (cost + pack + ads + returnReserve) / (1 - feePct) : 0;
@@ -194,19 +202,43 @@
       }
     }
 
+    function buildShareUrl() {
+      const q = new URLSearchParams({
+        ch: document.getElementById('channel').value,
+        c: document.getElementById('cost').value,
+        p: document.getElementById('price').value,
+        f: document.getElementById('feePct').value,
+        pk: document.getElementById('packCost').value,
+        ad: document.getElementById('adsCost').value,
+        rp: document.getElementById('returnPct').value,
+        rs: document.getElementById('returnShip').value,
+      });
+      return location.origin + location.pathname + '?' + q.toString();
+    }
+
     function copyCalcResult() {
+      const shareUrl = buildShareUrl();
       const text = [
         `📊 Kết quả tính giá bán (${document.getElementById('channel').selectedOptions[0].text}):`,
         `• Giá bán: ${document.getElementById('bPrice').textContent}`,
         `• Lãi ròng thực tế: ${document.getElementById('netProfit').textContent} (${document.getElementById('marginPct').textContent})`,
         `• Giá hòa vốn: ${document.getElementById('breakEven').textContent}`,
-        `Tính miễn phí tại: ${location.href}`
+        `Xem lại cấu hình này: ${shareUrl}`
       ].join('\n');
       navigator.clipboard?.writeText(text);
       const btn = document.getElementById('copyCalcBtn');
-      btn.textContent = '✓ Đã copy kết quả!';
-      setTimeout(() => { btn.textContent = '📋 Copy Kết Quả Tính Toán'; }, 1500);
+      btn.textContent = '✓ Đã copy kết quả & link!';
+      setTimeout(() => { btn.textContent = '📋 Copy Kết Quả & Chia Sẻ Tool'; }, 1500);
     }
+
+    (function loadFromQuery() {
+      const q = new URLSearchParams(location.search);
+      const map = { ch: 'channel', c: 'cost', p: 'price', f: 'feePct', pk: 'packCost', ad: 'adsCost', rp: 'returnPct', rs: 'returnShip' };
+      for (const [k, id] of Object.entries(map)) {
+        const v = q.get(k);
+        if (v !== null && document.getElementById(id)) document.getElementById(id).value = v;
+      }
+    })();
 
     calc();
   </script>

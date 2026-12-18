@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Demo — Sổ Quản Lý Kho &amp; Nhập Hàng Offline | AutoShop Digital</title>
+  <meta name="description" content="Xem thử bảng quản lý tồn kho theo SKU, tính tổng vốn tồn kho và cảnh báo đỏ sắp hết hàng." />
+  <style>
+    :root { --bg:#090d16; --card:#111827; --border:#1f2937; --text:#f9fafb; --muted:#9ca3af; --accent:#22c55e; }
+    * { box-sizing:border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin:0; background:radial-gradient(circle at top,#111827 0%,var(--bg) 65%); color:var(--text); padding:24px 16px 80px; }
+    .wrap { max-width:920px; margin:0 auto; }
+    .top { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:16px; }
+    .top a { color:#38bdf8; text-decoration:none; font-size:0.9rem; font-weight:600; }
+    .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:14px; }
+    .stat { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px; }
+    .stat small { color:var(--muted); display:block; font-size:0.8rem; }
+    .stat strong { font-size:1.3rem; color:var(--accent); }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:16px; }
+    table { width:100%; border-collapse:collapse; font-size:0.86rem; }
+    th, td { text-align:left; padding:9px 8px; border-bottom:1px solid var(--border); }
+    .cta-bar { margin-top:18px; background:linear-gradient(135deg,#052e16,#0c4a6e); border:1px solid #166534; border-radius:14px; padding:16px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+    .cta-btn { background:var(--accent); color:#052e16; text-decoration:none; font-weight:800; padding:11px 16px; border-radius:10px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <a href="/">← Quay lại AutoShop Digital</a>
+      <button onclick="alert('Tính năng xuất file tồn kho CSV chuẩn Excel mở khóa trong bản tải về (.zip).')" style="background:#1f2937;color:#cbd5e1;border:1px solid var(--border);padding:6px 12px;border-radius:8px;cursor:pointer">🔒 Xuất CSV (Bản đầy đủ)</button>
+    </div>
+    <h1 style="margin:0 0 6px;font-size:1.45rem">Demo — Sổ Quản Lý Kho &amp; Nhập Hàng Offline</h1>
+    <p style="margin:0 0 16px;color:var(--muted);font-size:0.92rem">Thử bấm <code>+1</code> / <code>-1</code> tồn kho để xem cảnh báo sắp hết hàng và tổng vốn tồn kho tự cập nhật.</p>
+
+    <div class="stats">
+      <div class="stat"><small>Tổng mã SKU</small><strong id="skuCount">0</strong></div>
+      <div class="stat"><small>Tổng vốn tồn kho</small><strong id="capTotal" style="color:#38bdf8">0 đ</strong></div>
+      <div class="stat"><small>Cảnh báo sắp hết</small><strong id="lowCount" style="color:#f87171">0</strong></div>
+    </div>
+
+    <div class="card">
+      <table>
+        <thead><tr><th>SKU</th><th>Tên sản phẩm</th><th>Giá vốn</th><th>Tồn kho</th><th>Trạng thái</th><th>Thử nhanh</th></tr></thead>
+        <tbody id="invBody"></tbody>
+      </table>
+    </div>
+
+    <div class="cta-bar">
+      <div>
+        <strong style="font-size:1.02rem">Sở hữu công cụ kiểm kho offline không phí tháng</strong><br>
+        <span style="font-size:0.86rem;color:#cbd5e1">Chỉ <strong>39.200đ</strong> với mã <code>LAUNCH20</code> (giá gốc 49.000đ) — hoặc nhận trọn 5 bộ trong <strong>Combo 103.200đ</strong>.</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="cta-btn" href="/?product=inventory-tracker-kit&amp;promo=LAUNCH20">Mua ngay -20% →</a>
+        <a class="cta-btn" href="/?product=autoshop-combo-all&amp;promo=LAUNCH20" style="background:#38bdf8;color:#082f49">Xem Combo 5 món</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const fmt = (n) => Number(n || 0).toLocaleString('vi-VN') + ' đ';
+    const items = [
+      { sku: 'AT-DEN-M', name: 'Áo thun basic Đen (M)', cost: 52000, qty: 24, min: 10 },
+      { sku: 'AK-BE-L', name: 'Áo khoác gió Be (L)', cost: 115000, qty: 4, min: 8 },
+      { sku: 'QJ-XAM-30', name: 'Quần jean ống đứng (30)', cost: 138000, qty: 12, min: 5 },
+      { sku: 'MU-LUOI-01', name: 'Mũ lưỡi trai kaki', cost: 28000, qty: 2, min: 6 },
+    ];
+    function adj(i, d) { items[i].qty = Math.max(0, items[i].qty + d); render(); }
+    function render() {
+      document.getElementById('skuCount').textContent = items.length;
+      document.getElementById('capTotal').textContent = fmt(items.reduce((s, x) => s + x.cost * x.qty, 0));
+      document.getElementById('lowCount').textContent = items.filter(x => x.qty <= x.min).length;
+      document.getElementById('invBody').innerHTML = items.map((x, idx) => {
+        const low = x.qty <= x.min;
+        return `<tr><td><code>${x.sku}</code></td><td>${x.name}</td><td>${fmt(x.cost)}</td><td><strong>${x.qty}</strong></td><td><span style="padding:2px 8px;border-radius:99px;font-size:0.74rem;background:${low?'#7f1d1d':'#14532d'};color:${low?'#fecaca':'#86efac'}">${low?'⚠ Sắp hết':'Đủ hàng'}</span></td><td><button onclick="adj(${idx},-1)" style="padding:3px 9px;border-radius:6px;border:none;background:#1f2937;color:#fff;cursor:pointer">-1</button> <button onclick="adj(${idx},1)" style="padding:3px 9px;border-radius:6px;border:none;background:#22c55e;color:#052e16;font-weight:700;cursor:pointer">+1</button></td></tr>`;
+      }).join('');
+    }
+    render();
+  </script>
+</body>
+</html>

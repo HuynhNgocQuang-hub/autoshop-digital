@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Demo — VietQR POS &amp; Sổ Đơn Hàng Mini | AutoShop Digital</title>
+  <meta name="description" content="Xem thử trực tiếp VietQR POS & Sổ Đơn Hàng Mini offline với đơn mẫu và mã QR chuyển khoản tự động." />
+  <style>
+    :root { --bg:#090d16; --card:#111827; --border:#1f2937; --text:#f9fafb; --muted:#9ca3af; --accent:#22c55e; }
+    * { box-sizing:border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin:0; background:radial-gradient(circle at top,#111827 0%,var(--bg) 65%); color:var(--text); padding:24px 16px 80px; }
+    .wrap { max-width:920px; margin:0 auto; }
+    .top { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:16px; }
+    .top a { color:#38bdf8; text-decoration:none; font-size:0.9rem; font-weight:600; }
+    .badge { font-size:0.78rem; padding:4px 10px; border-radius:99px; background:#422006; color:#fde68a; border:1px solid #854d0e; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+    @media (max-width:760px){ .grid { grid-template-columns:1fr; } }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:18px; }
+    label { display:block; font-size:0.82rem; color:var(--muted); margin:9px 0 4px; }
+    input, select { width:100%; padding:9px 11px; border-radius:8px; border:1px solid var(--border); background:#0b1220; color:var(--text); }
+    button { margin-top:12px; width:100%; padding:10px; border:none; border-radius:8px; background:var(--accent); color:#052e16; font-weight:800; cursor:pointer; }
+    table { width:100%; border-collapse:collapse; font-size:0.84rem; margin-top:10px; }
+    th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--border); }
+    .qr-box { background:#fff; color:#0f172a; border-radius:12px; padding:12px; text-align:center; margin-top:12px; }
+    .qr-box img { max-width:200px; width:100%; }
+    .cta-bar { margin-top:18px; background:linear-gradient(135deg,#052e16,#0c4a6e); border:1px solid #166534; border-radius:14px; padding:16px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+    .cta-btn { background:var(--accent); color:#052e16; text-decoration:none; font-weight:800; padding:11px 16px; border-radius:10px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <a href="/">← Quay lại AutoShop Digital</a>
+      <span class="badge">Chế độ Demo dùng thử (Dữ liệu mẫu)</span>
+    </div>
+    <h1 style="margin:0 0 6px;font-size:1.45rem">Demo — VietQR POS &amp; Sổ Đơn Hàng Mini</h1>
+    <p style="margin:0 0 18px;color:var(--muted);font-size:0.92rem">Thử lên đơn và sinh mã QR ngay. Bản đầy đủ (.zip) lưu dữ liệu vĩnh viễn trên máy, xuất CSV hóa đơn &amp; không cần mạng.</p>
+
+    <div class="grid">
+      <div class="card">
+        <label>Kênh nhận tiền (Demo)</label>
+        <select id="bank">
+          <option value="971025">Ví MoMo (971025)</option>
+          <option value="970422">MB Bank (970422)</option>
+          <option value="970436">Vietcombank (970436)</option>
+        </select>
+        <label>Tên khách / Sản phẩm</label>
+        <input id="item" value="Áo khoác gió - Chị Mai" />
+        <label>Số tiền (VND)</label>
+        <input id="amount" type="number" value="189000" min="1000" step="1000" />
+        <button onclick="tryDemoOrder()">Thử tạo mã VietQR</button>
+        <button onclick="alert('Tính năng xuất file Excel/CSV sổ đơn mở khóa trong bản tải về (.zip).')" style="background:#1f2937;color:#cbd5e1;border:1px solid var(--border);margin-top:8px">🔒 Xuất Sổ Đơn CSV (Bản đầy đủ)</button>
+        <div id="qrBox" class="qr-box">
+          <img id="qrImg" alt="VietQR Demo" />
+          <div id="qrMeta" style="font-size:0.82rem;font-weight:700;margin-top:6px"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h2 style="margin:0;font-size:1.05rem">Sổ đơn mẫu (Preview)</h2>
+          <strong id="demoRev" style="color:#4ade80">0 đ</strong>
+        </div>
+        <table>
+          <thead><tr><th>Mã</th><th>Đơn hàng</th><th>Số tiền</th><th>Trạng thái</th></tr></thead>
+          <tbody id="demoBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="cta-bar">
+      <div>
+        <strong style="font-size:1.02rem">Sở hữu trọn bộ mã nguồn VietQR POS vĩnh viễn</strong><br>
+        <span style="font-size:0.86rem;color:#cbd5e1">Chỉ <strong>47.200đ</strong> với mã <code>LAUNCH20</code> (giá gốc 59.000đ) hoặc lấy <strong>Combo 5 món 103.200đ</strong>.</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="cta-btn" href="/?product=vietqr-pos-kit&amp;promo=LAUNCH20">Mua ngay -20% →</a>
+        <a class="cta-btn" href="/?product=autoshop-combo-all&amp;promo=LAUNCH20" style="background:#38bdf8;color:#082f49">Xem Combo 5 món</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const fmt = (n) => Number(n || 0).toLocaleString('vi-VN') + ' đ';
+    const sampleOrders = [
+      { code: 'DH1021', item: 'Combo Skincare - Chị Hương', amount: 320000, status: 'PAID' },
+      { code: 'DH1022', item: 'Tai nghe Bluetooth - Anh Nam', amount: 185000, status: 'PAID' },
+      { code: 'DH1023', item: 'Sạc dự phòng 10000mAh', amount: 249000, status: 'PENDING' },
+    ];
+
+    function renderDemo() {
+      const paidRev = sampleOrders.filter(o => o.status === 'PAID').reduce((s, o) => s + o.amount, 0);
+      document.getElementById('demoRev').textContent = 'Đã thu: ' + fmt(paidRev);
+      document.getElementById('demoBody').innerHTML = sampleOrders.slice(0, 6).map(o =>
+        `<tr><td>${escHtml(o.code)}</td><td>${escHtml(o.item)}</td><td>${fmt(o.amount)}</td><td><span style="padding:2px 8px;border-radius:99px;font-size:0.74rem;background:${o.status==='PAID'?'#14532d':'#422006'};color:${o.status==='PAID'?'#86efac':'#fde68a'}">${escHtml(o.status)}</span></td></tr>`
+      ).join('');
+    }
+
+    function tryDemoOrder() {
+      const bank = document.getElementById('bank').value;
+      const item = document.getElementById('item').value.trim() || 'Đơn hàng mẫu';
+      const amount = Math.max(1000, Number(document.getElementById('amount').value || 1000));
+      const code = 'DEMO' + String(Date.now()).slice(-4);
+      sampleOrders.unshift({ code, item, amount, status: 'PENDING' });
+      const qr = `https://img.vietqr.io/image/${bank}-0123456789-compact2.png?amount=${amount}&addInfo=${encodeURIComponent(code)}`;
+      document.getElementById('qrImg').src = qr;
+      document.getElementById('qrMeta').textContent = `${code} • ${fmt(amount)} (Ảnh QR minh họa)`;
+      renderDemo();
+    }
+
+    tryDemoOrder();
+  </script>
+</body>
+</html>

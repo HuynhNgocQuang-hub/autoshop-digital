@@ -46,8 +46,10 @@
       <input id="acc" placeholder="VD: 0123456789" />
       <label>Tên chủ tài khoản (tùy chọn)</label>
       <input id="name" placeholder="NGUYEN VAN A" />
-      <label>Tên khách / Sản phẩm</label>
-      <input id="item" placeholder="VD: Áo thun đen - Khách Lan" />
+      <label>Tên khách hàng (tùy chọn)</label>
+      <input id="custName" placeholder="VD: Chị Lan (SĐT 09xx)" />
+      <label>Sản phẩm</label>
+      <input id="item" placeholder="VD: Áo thun đen" />
       <label>Số tiền (VND)</label>
       <input id="amount" type="number" min="1000" step="1000" value="150000" />
       <label>Lợi nhuận ước tính (VND)</label>
@@ -78,6 +80,7 @@
     const KEY = 'vietqr_pos_orders_v1';
     const CFG_KEY = 'vietqr_pos_cfg_v1';
     const fmt = (n) => Number(n || 0).toLocaleString('vi-VN') + ' đ';
+    const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
     function loadCfg() {
       const cfg = JSON.parse(localStorage.getItem(CFG_KEY) || '{}');
@@ -93,6 +96,7 @@
       const bank = document.getElementById('bank').value;
       const acc = document.getElementById('acc').value.trim();
       const name = document.getElementById('name').value.trim();
+      const custName = (document.getElementById('custName')?.value || '').trim() || 'Khách lẻ';
       const item = document.getElementById('item').value.trim() || 'Đơn bán lẻ';
       const amount = Number(document.getElementById('amount').value || 0);
       const profit = Number(document.getElementById('profit').value || 0);
@@ -101,7 +105,7 @@
       localStorage.setItem(CFG_KEY, JSON.stringify({ bank, acc, name }));
       const code = 'DH' + Date.now().toString().slice(-6);
       const orders = getOrders();
-      orders.unshift({ code, item, amount, profit, status: 'PENDING', at: new Date().toISOString() });
+      orders.unshift({ code, customer: custName, item, amount, profit, status: 'PENDING', at: new Date().toISOString() });
       saveOrders(orders);
 
       const url = `https://img.vietqr.io/image/${bank}-${encodeURIComponent(acc)}-compact2.png?amount=${amount}&addInfo=${encodeURIComponent(code)}${name ? '&accountName=' + encodeURIComponent(name) : ''}`;
@@ -140,13 +144,13 @@
       document.getElementById('totalRev').textContent = fmt(rev);
       document.getElementById('totalProfit').textContent = fmt(prof);
       document.getElementById('tbody').innerHTML = orders.slice(0, 20).map((o, idx) =>
-        `<tr><td>${o.code}</td><td>${o.item}</td><td>${fmt(o.amount)}</td><td><button onclick="toggleStatus(${idx})" style="margin:0;padding:3px 9px;width:auto;font-size:0.74rem;border-radius:99px;background:${o.status==='PAID'?'#14532d':'#422006'};color:${o.status==='PAID'?'#86efac':'#fde68a'}">${o.status}</button></td><td><button onclick="removeOrder(${idx})" style="margin:0;padding:3px 7px;width:auto;font-size:0.72rem;background:#334155;color:#cbd5e1">✕</button></td></tr>`
+        `<tr><td>${escHtml(o.code)}</td><td>${escHtml(o.item)}${o.customer && o.customer !== 'Khách lẻ' ? `<div style="font-size:0.74rem;color:#94a3b8">${escHtml(o.customer)}</div>` : ''}</td><td>${fmt(o.amount)}</td><td><button onclick="toggleStatus(${idx})" style="margin:0;padding:3px 9px;width:auto;font-size:0.74rem;border-radius:99px;background:${o.status==='PAID'?'#14532d':'#422006'};color:${o.status==='PAID'?'#86efac':'#fde68a'}">${escHtml(o.status)}</button></td><td><button onclick="removeOrder(${idx})" style="margin:0;padding:3px 7px;width:auto;font-size:0.72rem;background:#334155;color:#cbd5e1">✕</button></td></tr>`
       ).join('');
     }
 
     function exportCSV() {
       const orders = getOrders();
-      const rows = [['Code', 'Customer', 'Item', 'Amount', 'Profit', 'Status', 'CreatedAt'], ...orders.map(o => [o.code, 'Khách lẻ', o.item, o.amount, o.profit, o.status, o.at])];
+      const rows = [['Code', 'Customer', 'Item', 'Amount', 'Profit', 'Status', 'CreatedAt'], ...orders.map(o => [o.code, o.customer || 'Khách lẻ', o.item, o.amount, o.profit, o.status, o.at])];
       const csv = rows.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(',')).join('\n');
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' }));

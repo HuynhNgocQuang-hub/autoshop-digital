@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Tạo Thẻ Chuyển Khoản VietQR Nhanh Miễn Phí — AutoShop Digital</title>
   <meta name="description" content="Tạo mã QR chuyển khoản Ngân hàng &amp; Ví MoMo kèm sẵn số tiền, nội dung chuyển khoản và tên tài khoản trong 3 giây. Miễn phí 100%." />
+  <meta property="og:title" content="Tạo Thẻ Chuyển Khoản VietQR / MoMo Nhanh Miễn Phí" />
+  <meta property="og:description" content="Tạo mã QR kèm sẵn số tiền, nội dung chuyển khoản và tải ảnh PNG gửi khách trong 3 giây." />
+  <meta property="og:type" content="website" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -43,7 +46,10 @@
   <div class="wrap">
     <div class="top">
       <a href="/">← Quay lại AutoShop Digital</a>
-      <a href="/tools/profit-calculator">Sang Máy Tính Lãi Sàn →</a>
+      <div style="display:flex;gap:14px;flex-wrap:wrap">
+        <a href="/tools/quick-reply">Tạo tin chốt đơn</a>
+        <a href="/tools/profit-calculator">Máy Tính Lãi Sàn →</a>
+      </div>
     </div>
     <h1>Tạo Thẻ Chuyển Khoản VietQR Nhanh</h1>
     <p class="sub">Điền thông tin để tạo ngay mã QR Ngân hàng hoặc Ví MoMo kèm sẵn số tiền &amp; nội dung gửi cho khách.</p>
@@ -58,8 +64,14 @@
           <option value="970415">VietinBank (970415)</option>
           <option value="970418">BIDV (970418)</option>
           <option value="970407">Techcombank (970407)</option>
+          <option value="970416">ACB (970416)</option>
+          <option value="970403">Sacombank (970403)</option>
+          <option value="970405">Agribank (970405)</option>
+          <option value="970441">VIB (970441)</option>
+          <option value="970437">HDBank (970437)</option>
           <option value="970423">TPBank (970423)</option>
           <option value="970432">VPBank (970432)</option>
+          <option value="963388">Timo Digital Bank (963388)</option>
         </select>
 
         <label>Số tài khoản / SĐT MoMo</label>
@@ -82,7 +94,8 @@
         </div>
         <div class="btns">
           <button id="copyUrlBtn" class="btn btn-primary" onclick="copyQrLink()">Copy Link Ảnh QR</button>
-          <a id="openQrLink" class="btn btn-sec" href="#" target="_blank" rel="noopener" download="vietqr-card.png">⬇ Mở / Lưu Ảnh PNG</a>
+          <button id="openQrLink" type="button" class="btn btn-sec" onclick="downloadQrPng()">⬇ Tải Ảnh PNG</button>
+          <a id="toQuickReplyBtn" class="btn btn-sec" href="/tools/quick-reply">💬 Kèm tin chốt đơn →</a>
         </div>
         <div class="cta">
           💡 Muốn <strong>tự động lưu sổ đơn, tính lãi ròng &amp; xuất hóa đơn CSV</strong> ngay khi tạo mã?
@@ -120,8 +133,28 @@
       const qs = params.toString();
       currentQrUrl = `https://img.vietqr.io/image/${encodeURIComponent(bank)}-${encodeURIComponent(acc)}-compact2.png${qs ? '?' + qs : ''}`;
       document.getElementById('qrImg').src = currentQrUrl;
-      document.getElementById('openQrLink').href = currentQrUrl;
       document.getElementById('qrMeta').textContent = `${acc}${amount > 0 ? ' • ' + fmt(amount) : ''}${note ? ' • ' + note : ''}`;
+      const qrLinkEl = document.getElementById('toQuickReplyBtn');
+      if (qrLinkEl) {
+        const rq = new URLSearchParams();
+        if (amount > 0) rq.set('amount', String(amount));
+        if (note) rq.set('note', note);
+        rq.set('qr', currentQrUrl);
+        qrLinkEl.href = '/tools/quick-reply?' + rq.toString();
+      }
+    }
+
+    async function downloadQrPng() {
+      try {
+        const res = await fetch(currentQrUrl);
+        const blob = await res.blob();
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'vietqr-card.png';
+        a.click();
+      } catch {
+        window.open(currentQrUrl, '_blank', 'noopener');
+      }
     }
 
     function copyQrLink() {

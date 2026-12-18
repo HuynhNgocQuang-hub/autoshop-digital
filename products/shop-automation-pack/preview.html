@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Demo — Shop Automation Pack (Python) | AutoShop Digital</title>
+  <meta name="description" content="Xem trước kết quả hóa đơn HTML và báo cáo lãi ròng tạo tự động từ file CSV trong bộ Shop Automation Pack." />
+  <style>
+    :root { --bg:#090d16; --card:#111827; --border:#1f2937; --text:#f9fafb; --muted:#9ca3af; --accent:#22c55e; }
+    * { box-sizing:border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin:0; background:radial-gradient(circle at top,#111827 0%,var(--bg) 65%); color:var(--text); padding:24px 16px 80px; }
+    .wrap { max-width:940px; margin:0 auto; }
+    .top { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:16px; }
+    .top a { color:#38bdf8; text-decoration:none; font-size:0.9rem; font-weight:600; }
+    .badge { font-size:0.78rem; padding:4px 10px; border-radius:99px; background:#0c4a6e; color:#bae6fd; border:1px solid #0369a1; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+    @media (max-width:760px){ .grid { grid-template-columns:1fr; } }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:18px; }
+    .invoice { background:#fff; color:#0f172a; border-radius:10px; padding:16px; font-size:0.86rem; }
+    .invoice .row { display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #e5e7eb; }
+    table { width:100%; border-collapse:collapse; font-size:0.84rem; margin-top:10px; }
+    th, td { text-align:left; padding:7px 6px; border-bottom:1px solid var(--border); }
+    pre { background:#0b1220; border:1px solid var(--border); border-radius:10px; padding:12px; color:#86efac; font-size:0.78rem; overflow:auto; }
+    .cta-bar { margin-top:18px; background:linear-gradient(135deg,#052e16,#0c4a6e); border:1px solid #166534; border-radius:14px; padding:16px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+    .cta-btn { background:var(--accent); color:#052e16; text-decoration:none; font-weight:800; padding:11px 16px; border-radius:10px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <a href="/">← Quay lại AutoShop Digital</a>
+      <span class="badge">Output thật từ Python Automation Pack</span>
+    </div>
+    <h1 style="margin:0 0 6px;font-size:1.45rem">Demo — Bộ Script Xuất Hóa Đơn &amp; Báo Cáo Lợi Nhuận</h1>
+    <p style="margin:0 0 18px;color:var(--muted);font-size:0.92rem">Chỉ cần 1 file <code>orders.csv</code> từ Shopee / Sổ bán hàng, script tự sinh hàng trăm hóa đơn HTML sẵn in A4/PDF và báo cáo tổng hợp doanh thu – lãi ròng theo từng sản phẩm.</p>
+
+    <div class="grid">
+      <div class="card">
+        <h2 style="margin:0 0 8px;font-size:1.02rem">1. Input CSV → Hóa đơn HTML sẵn in</h2>
+        <pre>Code,Customer,Item,Amount,Profit,Status
+ORD01,Chị Lan,Áo Thun Basic,199000,75000,PAID
+ORD02,Anh Tuấn,Quần Jean Slim,399000,145000,PAID</pre>
+        <div style="margin:10px 0 6px;font-size:0.84rem;color:#cbd5e1">Hóa đơn xuất tự động (chọn xem thử): <select id="invPick" onchange="renderInv()" style="padding:4px 8px;border-radius:6px;background:#0b1220;color:#fff;border:1px solid var(--border)"><option value="0">ORD01 — Chị Lan</option><option value="1">ORD02 — Anh Tuấn</option></select></div>
+        <div id="invCard" class="invoice"></div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin:0 0 8px;font-size:1.02rem">2. Báo cáo lãi ròng tự động (<code>profit_report.md</code>)</h2>
+        <div style="background:#0b1220;border:1px solid var(--border);border-radius:10px;padding:12px;font-size:0.86rem;line-height:1.6">
+          • Tổng đơn hợp lệ: <strong>2 PAID</strong><br>
+          • Doanh thu thực nhận: <strong style="color:#4ade80">598.000 VND</strong><br>
+          • Tổng lợi nhuận ròng: <strong style="color:#38bdf8">220.000 VND</strong> (Biên lãi: <strong>36.8%</strong>)
+        </div>
+        <table>
+          <thead><tr><th>Sản phẩm</th><th>Số đơn</th><th>Doanh thu</th><th>Lãi ròng</th></tr></thead>
+          <tbody>
+            <tr><td>Quần Jean Slim</td><td>1</td><td>399.000 đ</td><td style="color:#4ade80">145.000 đ</td></tr>
+            <tr><td>Áo Thun Basic</td><td>1</td><td>199.000 đ</td><td style="color:#4ade80">75.000 đ</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="cta-bar">
+      <div>
+        <strong style="font-size:1.02rem">Tải trọn bộ <code>csv_to_invoices.py</code> + <code>profit_summary.py</code> + file mẫu</strong><br>
+        <span style="font-size:0.86rem;color:#cbd5e1">Chỉ <strong>71.200đ</strong> với mã <code>LAUNCH20</code> (giá gốc 89.000đ) — hoặc nhận kèm cả 5 công cụ trong <strong>Combo 103.200đ</strong>.</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="cta-btn" href="/?product=shop-automation-pack&amp;promo=LAUNCH20">Mua ngay -20% →</a>
+        <a class="cta-btn" href="/?product=autoshop-combo-all&amp;promo=LAUNCH20" style="background:#38bdf8;color:#082f49">Xem Combo 5 món</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const sample = [
+      { code: 'ORD01', cust: 'Chị Lan', item: 'Áo Thun Basic', status: 'PAID', amount: '199.000 VND' },
+      { code: 'ORD02', cust: 'Anh Tuấn', item: 'Quần Jean Slim', status: 'PAID', amount: '399.000 VND' }
+    ];
+    function renderInv() {
+      const o = sample[Number(document.getElementById('invPick').value || 0)] || sample[0];
+      document.getElementById('invCard').innerHTML = `
+        <h3 style="margin:0 0 8px">HÓA ĐƠN BÁN HÀNG #${o.code}</h3>
+        <div class="row"><span>Khách hàng</span><strong>${o.cust}</strong></div>
+        <div class="row"><span>Sản phẩm</span><strong>${o.item}</strong></div>
+        <div class="row"><span>Trạng thái</span><strong>${o.status}</strong></div>
+        <div class="row"><span>Tổng thanh toán</span><strong>${o.amount}</strong></div>
+      `;
+    }
+    renderInv();
+  </script>
+</body>
+</html>
