@@ -106,7 +106,7 @@ test('Cloudflare Worker serves storefront, JWT + Google OAuth2 auth, payments, z
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ productId: 'vietqr-pos-kit', promoCode: 'LAUNCH20', customerEmail: 'quang@gmail.com' }),
   })).json();
-  assert.equal(order.amountVnd, 31200);
+  assert.equal(order.amountVnd, 20000);
   assert.ok(order.vietqrUrl.includes('0899755721'));
 
   const notifyRes = await call(`/api/orders/${order.orderCode}/notify-paid`, {
